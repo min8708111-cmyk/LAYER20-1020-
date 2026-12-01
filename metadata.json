@@ -1,0 +1,6 @@
+{
+  "name": "URBAN SILHOUETTE | 모던 남성 패션 셀렉트샵",
+  "description": "미니멀 화이트 감성의 모던 남성 패션 커머스 플랫폼. 아우터, 상의, 하의, 슈즈, 모자/주얼리, 가방 큐레이션과 럭키 룰렛 할인 및 원스톱 체크아웃을 제공합니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

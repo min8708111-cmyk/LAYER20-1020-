@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@layer base {
+  * {
+    border-color: rgb(229 229 229 / 1);
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", Pretendard, "Plus Jakarta Sans", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #ffffff;
+    color: #171717;
+  }
+
+  .font-display {
+    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+/* Clean Minimal White Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #fafafa;
+}
+::-webkit-scrollbar-thumb {
+  background: #d4d4d4;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a3a3a3;
+}
