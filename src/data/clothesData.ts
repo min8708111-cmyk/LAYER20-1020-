@@ -157,7 +157,7 @@ function buildColors(names: string[]): ColorOption[] {
 function buildColorImages(id: string, colorNames: string[]): Record<string, string> {
   const map: Record<string, string> = {};
   colorNames.forEach((c) => {
-    map[c] = `/products/${id}-${slugifyColor(c)}.jpg`;
+    map[c] = `${import.meta.env.BASE_URL}products/${id}-${slugifyColor(c)}.jpg`;
   });
   return map;
 }
