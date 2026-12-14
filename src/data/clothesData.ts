@@ -87,6 +87,17 @@ import heroMinimalImg from '../assets/images/hero_minimal_white_menswear_1794890
 import woolOvercoatImg from '../assets/images/product_wool_overcoat_white_1794890070103.jpg';
 import promoEditorialImg from '../assets/images/promo_banner_minimal_editorial_1794286250331.jpg';
 
+export interface EditorialShowcaseItem {
+  id: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  image: string;
+  filterStyle: Product['style'] | '전체';
+  filterCategory: Product['category'] | '전체';
+  ctaLabel: string;
+}
+
 export const PROMO_SLIDES: PromoSlide[] = [
   {
     id: 'promo-01',
@@ -98,7 +109,7 @@ export const PROMO_SLIDES: PromoSlide[] = [
     discountRate: 'UP TO 35% OFF',
     image: heroMinimalImg,
     primaryCta: '전체 컬렉션 보기',
-    secondaryCta: '퍼스널 스타일 진단',
+    secondaryCta: '퍼스트 스타일 진단',
   },
   {
     id: 'promo-02',
@@ -110,19 +121,52 @@ export const PROMO_SLIDES: PromoSlide[] = [
     discountRate: 'FREE SHIPPING',
     image: woolOvercoatImg,
     primaryCta: 'BEST 랭킹 보기',
-    secondaryCta: '퍼스널 스타일 진단',
+    secondaryCta: '퍼스트 스타일 진단',
   },
   {
     id: 'promo-03',
     badge: 'URBAN SILHOUETTE BENEFIT',
-    title: 'LUCKY ROULETTE',
+    title: 'CHECKOUT ROULETTE',
     highlight: 'MAX 10,000 KRW OFF',
-    subtitle: '결제 전 럭키 돌림판을 돌려 최대 10,000원 즉시 할인 바우처를 획득하세요',
-    dDay: 'DAILY EVENT',
+    subtitle: '원하는 상품의 구매하기를 누르면 결제 화면에서 최대 10,000원 즉시 할인 룰렛이 바로 열립니다',
+    dDay: 'INSTANT BENEFIT',
     discountRate: '100% 참여 혜택',
     image: promoEditorialImg,
     primaryCta: '인기 베스트 보기',
-    secondaryCta: '할인 룰렛 참여',
+    secondaryCta: '퍼스트 스타일 진단',
+  },
+];
+
+export const EDITORIAL_SHOWCASE: EditorialShowcaseItem[] = [
+  {
+    id: 'ed-minimal',
+    eyebrow: 'CURATION 01 · MONOLITH WHITE',
+    title: '정제된 여백의 미니멀 실루엣',
+    description: '코튼 셔츠와 와이드 슬랙스, 로우탑 스니커즈로 완성하는 군더더기 없는 데일리 아카이브',
+    image: heroMinimalImg,
+    filterStyle: '미니멀',
+    filterCategory: '전체',
+    ctaLabel: '미니멀 컬렉션 보기',
+  },
+  {
+    id: 'ed-outer',
+    eyebrow: 'CURATION 02 · ARCHITECTURAL COAT',
+    title: '입체 패턴의 프리미엄 아우터',
+    description: '980g 이중직 멜톤 울 발마칸 코트와 B-3 시어링 무스탕으로 잡는 계절감 있는 핏',
+    image: woolOvercoatImg,
+    filterStyle: '전체',
+    filterCategory: '아우터',
+    ctaLabel: '아우터 전체 보기',
+  },
+  {
+    id: 'ed-smart',
+    eyebrow: 'CURATION 03 · TAILORED DAILY',
+    title: '격식을 덜어낸 스마트 캐주얼',
+    description: '단품으로도, 레이어드로도 손색없는 옥스포드 셔츠·울 블레이저·스웨이드 로퍼 큐레이션',
+    image: promoEditorialImg,
+    filterStyle: '스마트 캐주얼',
+    filterCategory: '전체',
+    ctaLabel: '스마트 캐주얼 보기',
   },
 ];
 
@@ -141,6 +185,8 @@ const COLOR_HEX_MAP: Record<string, string> = {
   'Burnished Silver': '#9CA3AF',
   'Matte Black': '#262626',
   'Silver Grey': '#CBD5E1',
+  Gold: '#D4AF37',
+  Brown: '#6E442A',
 };
 
 function slugifyColor(name: string): string {
@@ -185,8 +231,11 @@ type ChartTemplateKey =
   | 'hatBeanie'
   | 'hatBucket'
   | 'accNecklace'
+  | 'accCordNecklace'
   | 'accRing'
   | 'accBracelet'
+  | 'accSlimLeatherBracelet'
+  | 'accLeatherBracelet'
   | 'accGlasses'
   | 'accBelt'
   | 'bagBackpack'
@@ -222,17 +271,35 @@ const FREE_DIMENSION_MAP: Partial<Record<ChartTemplateKey, FreeDimensionSpec[]>>
     { label: '잠금장치 길이', value: '1.2 cm' },
     { label: '중량', value: '약 28 g' },
   ],
+  accCordNecklace: [
+    { label: '총 스트랩 길이', value: '48.0 cm (+4.0 cm 연장)' },
+    { label: '스트랩 굵기', value: '0.2 cm (2 mm)' },
+    { label: '클라스프 규격', value: '0.9 cm 실린더 잠금' },
+    { label: '중량', value: '약 12 g' },
+  ],
   accRing: [
-    { label: '내경 지름 (오픈)', value: '1.85 cm (17~20호)' },
-    { label: '시그넷 헤드 폭', value: '1.3 cm' },
-    { label: '밴드 두께', value: '0.45 cm' },
-    { label: '규격 안내', value: 'F (미세 사이즈 조절형)' },
+    { label: '내경 지름', value: '1.85 cm (17~20호)' },
+    { label: '밴드 너비', value: '0.50 cm (5 mm)' },
+    { label: '밴드 두께', value: '0.22 cm' },
+    { label: '규격 안내', value: 'F (데일리 미니멀 핏)' },
   ],
   accBracelet: [
     { label: '총 체인 길이', value: '19.0 cm (+2.0 cm 연장)' },
     { label: '링크 폭', value: '0.4 cm (4 mm)' },
     { label: '권장 손목둘레', value: '15.5 ~ 18.5 cm' },
     { label: '중량', value: '약 18 g' },
+  ],
+  accSlimLeatherBracelet: [
+    { label: '전체 둘레 길이', value: '19.5 cm' },
+    { label: '스트랩 너비 (슬림)', value: '0.4 cm (4 mm)' },
+    { label: '권장 손목둘레', value: '15.0 ~ 18.0 cm' },
+    { label: '중량', value: '약 8 g' },
+  ],
+  accLeatherBracelet: [
+    { label: '전체 둘레 길이', value: '20.5 cm' },
+    { label: '레더 스트랩 폭', value: '0.8 cm (8 mm)' },
+    { label: '권장 손목둘레', value: '15.5 ~ 18.5 cm' },
+    { label: '중량', value: '약 15 g' },
   ],
   accGlasses: [
     { label: '프레임 전면 폭', value: '13.8 cm' },
@@ -966,7 +1033,7 @@ const RAW_SEEDS: RawProductSeed[] = [
   },
 
   // ==========================================
-  // 4. FOOTWEAR (7 Unique Items · 220 ~ 300mm)
+  // 4. FOOTWEAR (7 Unique Items · 220 ~ 300mm · No Navy/Blue)
   // ==========================================
   {
     id: 'shoe-01',
@@ -978,7 +1045,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '통기성 엔지니어드 메쉬 + 스웨이드 오버레이',
     fabricDetail: '고탄성 EVA 미드솔 · 멀티 그립 러버 아웃솔 (4cm 굽)',
     color: 'Silver Grey',
-    colorNames: ['Silver Grey', 'Black', 'White', 'Charcoal', 'Navy'],
+    colorNames: ['Silver Grey', 'Black', 'White', 'Charcoal'],
     price: 79000,
     originalPrice: 99000,
     rating: 4.9,
@@ -1001,7 +1068,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '헤비 코튼 캔버스 + 풀그레인 레더 트림',
     fabricDetail: '오솔라이트 쿠션 인솔 · 자연 고무 컵솔',
     color: 'White',
-    colorNames: ['White', 'Beige', 'Charcoal', 'Navy', 'Black'],
+    colorNames: ['White', 'Beige', 'Charcoal', 'Black'],
     price: 54000,
     originalPrice: 69000,
     rating: 4.8,
@@ -1024,7 +1091,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '이태리 풀그레인 카프스킨 100%',
     fabricDetail: '4.5cm 비브람 코만도 러그솔 · 굿이어 웰트 공법',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Navy', 'Beige', 'White'],
+    colorNames: ['Black', 'Charcoal', 'Beige', 'White'],
     price: 96000,
     originalPrice: 124000,
     rating: 4.9,
@@ -1047,7 +1114,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '천연 복스 소가죽 + 돈피 안감',
     fabricDetail: '스퀘어 라스트 · 아웃솔 논슬립 고무 인서트',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Beige', 'Navy', 'White'],
+    colorNames: ['Black', 'Charcoal', 'Beige', 'White'],
     price: 72000,
     originalPrice: 92000,
     rating: 4.8,
@@ -1069,7 +1136,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '천연 소가죽 + 고탄성 사이드 밴딩',
     fabricDetail: '5cm 워커 러그 아웃솔 · 발목 슬림 샤프트 라인',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Beige', 'Navy'],
+    colorNames: ['Black', 'Charcoal', 'Beige'],
     price: 108000,
     originalPrice: 138000,
     rating: 4.9,
@@ -1092,7 +1159,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '14oz 헤비 워시드 코튼 캔버스',
     fabricDetail: '벌커나이즈드 에이징 러버 토캡 · 6mm 쿠션 인솔',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'White', 'Navy', 'Beige'],
+    colorNames: ['Charcoal', 'Black', 'White', 'Beige'],
     price: 44000,
     originalPrice: 58000,
     rating: 4.8,
@@ -1114,7 +1181,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '이태리 천연 스플리트 스웨이드',
     fabricDetail: '스택트 레더 웰트 솔 · 손바느질 모카신 스티치',
     color: 'Beige',
-    colorNames: ['Beige', 'Black', 'Charcoal', 'Navy'],
+    colorNames: ['Beige', 'Black', 'Charcoal'],
     price: 84000,
     originalPrice: 108000,
     rating: 4.9,
@@ -1128,7 +1195,7 @@ const RAW_SEEDS: RawProductSeed[] = [
   },
 
   // ==========================================
-  // 5. HEADWEAR & ACCESSORIES (8 Unique Items · F Size + cm specs)
+  // 5. HEADWEAR & ACCESSORIES (8 Unique Items · F Size + cm specs · No Navy/Blue)
   // ==========================================
   {
     id: 'acc-01',
@@ -1140,7 +1207,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '바이오 워싱 코튼 트윌 100%',
     fabricDetail: '6패널 딥 크라운 · 앤틱 황동 메탈 버클',
     color: 'Beige',
-    colorNames: ['Beige', 'Black', 'Charcoal', 'Navy', 'White'],
+    colorNames: ['Beige', 'Black', 'Charcoal', 'White'],
     price: 21000,
     originalPrice: 28000,
     rating: 4.9,
@@ -1163,7 +1230,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '메리노 울 50% 아크릴 50%',
     fabricDetail: '2x2 리브 립 조직 · 보풀 방지 안티필링 가공',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'Navy', 'Beige', 'White'],
+    colorNames: ['Charcoal', 'Black', 'Beige', 'White'],
     price: 18000,
     originalPrice: 24000,
     rating: 4.8,
@@ -1186,7 +1253,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '워시드 코튼 캔버스 100%',
     fabricDetail: '7줄 챙 강화 스티치 · 아일렛 통풍구',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'Beige', 'Navy', 'White'],
+    colorNames: ['Charcoal', 'Black', 'Beige', 'White'],
     price: 24000,
     originalPrice: 32000,
     rating: 4.8,
@@ -1223,13 +1290,13 @@ const RAW_SEEDS: RawProductSeed[] = [
   },
   {
     id: 'acc-05',
-    name: '925 실버 미니멀 오벌 플랫 시그넷 반지',
+    name: '925 실버 미니멀 플레인 밴드 반지',
     brand: 'SILVER STUDIO',
     category: '모자/액세서리',
     subCategory: '반지',
     style: '미니멀',
     fabric: '925 Sterling Silver 100%',
-    fabricDetail: '핸드 폴리싱 유광 마감 · 부드러운 인체공학 내경',
+    fabricDetail: '심리스 360° 원형 라운드 밴드 · 핸드 폴리싱 유광 마감',
     color: 'Sterling Silver',
     colorNames: ['Sterling Silver', 'Burnished Silver', 'Matte Black'],
     price: 29000,
@@ -1237,8 +1304,8 @@ const RAW_SEEDS: RawProductSeed[] = [
     rating: 4.9,
     reviewCount: 980,
     salesVolume: 2410,
-    tags: ['#시그넷링', '#실버반지', '#남자반지'],
-    description: '매끈한 오벌 페이스와 묵직한 착용감이 돋보이는 모던 미니멀 실버 시그넷 반지입니다.',
+    tags: ['#밴드링', '#플레인링', '#925실버반지'],
+    description: '장식이나 각인 없이 매끈한 원형 곡선으로 완성해 데일리로 부담 없이 착용하기 좋은 미니멀 플레인 밴드 반지입니다.',
     fit: '정사이즈',
     touch: '실버 925',
     chartType: 'accRing',
@@ -1298,7 +1365,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '이태리 풀그레인 천연 소가죽',
     fabricDetail: '브러시드 무광 메탈 버클 · 폭 30mm 스탠다드',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Beige', 'Navy'],
+    colorNames: ['Black', 'Charcoal', 'Beige'],
     price: 29000,
     originalPrice: 38000,
     rating: 4.9,
@@ -1310,9 +1377,100 @@ const RAW_SEEDS: RawProductSeed[] = [
     touch: '부드러운 카프스킨',
     chartType: 'accBelt',
   },
+  {
+    id: 'acc-09',
+    name: '미니멀 메탈 체인 목걸이',
+    brand: 'SILVER STUDIO',
+    category: '모자/액세서리',
+    subCategory: '목걸이',
+    style: '미니멀',
+    fabric: '316L 써지컬 스틸 100% (알러지 프리)',
+    fabricDetail: '슬림 피가로 메탈 링크 · 변색 방지 브러시드 마감',
+    color: 'Sterling Silver',
+    colorNames: ['Sterling Silver', 'Gold', 'Burnished Silver', 'Matte Black'],
+    price: 32000,
+    originalPrice: 44000,
+    rating: 4.9,
+    reviewCount: 720,
+    salesVolume: 1850,
+    badge: 'NEW',
+    tags: ['#메탈목걸이', '#체인네크리스', '#써지컬스틸'],
+    description: '담백한 메탈 링크 비율과 세련된 스틸 광택이 어우러져 어떤 룩에도 자연스럽게 녹아드는 미니멀 체인 목걸이입니다.',
+    fit: '정사이즈',
+    touch: '매끄러운 써지컬 스틸',
+    chartType: 'accNecklace',
+  },
+  {
+    id: 'acc-10',
+    name: '심플 줄 목걸이',
+    brand: 'SILVER STUDIO',
+    category: '모자/액세서리',
+    subCategory: '목걸이',
+    style: '미니멀',
+    fabric: '왁스 코팅 코튼 코드 & 925 실버 클라스프',
+    fabricDetail: '2mm 슬림 라운드 코드 · 미니멀 실린더 메탈 잠금',
+    color: 'Black',
+    colorNames: ['Black', 'Brown', 'Charcoal', 'Beige'],
+    price: 21000,
+    originalPrice: 29000,
+    rating: 4.8,
+    reviewCount: 640,
+    salesVolume: 1620,
+    tags: ['#줄목걸이', '#코드네크리스', '#데일리목걸이'],
+    description: '군더더기 없는 얇은 코드 라인과 컴팩트한 메탈 잠금으로 완성해 가볍게 데일리 포인트로 착용하기 좋은 줄 목걸이입니다.',
+    fit: '정사이즈',
+    touch: '유연한 왁스 코드',
+    chartType: 'accCordNecklace',
+  },
+  {
+    id: 'acc-11',
+    name: '슬림 씬 레더 팔찌',
+    brand: 'CRAFT LEATHER',
+    category: '모자/액세서리',
+    subCategory: '팔찌',
+    style: '미니멀',
+    fabric: '이태리 베지터블 카프스킨 100%',
+    fabricDetail: '4mm 슬림 내로우 스트랩 · 무장식 에지 코팅 미니멀 마감',
+    color: 'Black',
+    colorNames: ['Black', 'Brown', 'Charcoal', 'Beige'],
+    price: 24000,
+    originalPrice: 32000,
+    rating: 4.9,
+    reviewCount: 630,
+    salesVolume: 1680,
+    badge: 'NEW',
+    tags: ['#슬림레더팔찌', '#얇은가죽팔찌', '#레이어드팔찌'],
+    description: '불필요한 장식이나 과한 두께감 없이 4mm의 슬림한 폭으로 손목 라인을 담백하게 감싸주는 미니멀 가죽 팔찌입니다.',
+    fit: '정사이즈',
+    touch: '부드러운 카프스킨',
+    chartType: 'accSlimLeatherBracelet',
+  },
+  {
+    id: 'acc-12',
+    name: '포인트 디테일 레더 팔찌',
+    brand: 'CRAFT LEATHER',
+    category: '모자/액세서리',
+    subCategory: '팔찌',
+    style: '스마트 캐주얼',
+    fabric: '이태리 풀그레인 레더 & 브러시드 스틸 클라스프',
+    fabricDetail: '정교한 더블 스티치 라인 · 원터치 메탈 버클 잠금',
+    color: 'Brown',
+    colorNames: ['Black', 'Brown', 'Charcoal', 'Beige'],
+    price: 34000,
+    originalPrice: 46000,
+    rating: 4.9,
+    reviewCount: 780,
+    salesVolume: 1940,
+    badge: 'NEW',
+    tags: ['#레더팔찌', '#버클팔찌', '#손목포인트'],
+    description: '견고한 천연 가죽 스트랩에 은은한 브러시드 스틸 버클과 섬세한 스티치 포인트를 더한 데일리 레더 팔찌입니다.',
+    fit: '정사이즈',
+    touch: '탄탄한 풀그레인 레더',
+    chartType: 'accLeatherBracelet',
+  },
 
   // ==========================================
-  // 6. BAGS (7 Unique Items · F Size + cm dimensions)
+  // 6. BAGS (7 Unique Items · F Size + cm dimensions · No Navy/Blue)
   // ==========================================
   {
     id: 'bag-01',
@@ -1324,7 +1482,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '코듀라 발리스틱 나일론 1680D',
     fabricDetail: '독립 패딩 노트북 수납공간 · 방수 YKK 지퍼 & 에어메쉬 등판',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'Navy', 'Beige', 'Olive'],
+    colorNames: ['Charcoal', 'Black', 'Beige', 'Olive'],
     price: 58000,
     originalPrice: 76000,
     rating: 4.9,
@@ -1347,7 +1505,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: 'CORDURA 1000D 고강도 나일론',
     fabricDetail: '마그네틱 퀵릴리즈 메탈 버클 · 몰리 웨빙 스트랩',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Olive', 'Navy', 'Beige'],
+    colorNames: ['Black', 'Charcoal', 'Olive', 'Beige'],
     price: 42000,
     originalPrice: 56000,
     rating: 4.9,
@@ -1370,14 +1528,14 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '18oz 헤비 코튼 캔버스 + 베지터블 가죽',
     fabricDetail: '황동 리벳 보강 · 내부 텀블러 및 노트북 분리 포켓',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'Beige', 'Navy', 'White'],
+    colorNames: ['Charcoal', 'Black', 'Beige', 'White'],
     price: 48000,
     originalPrice: 64000,
     rating: 4.8,
     reviewCount: 940,
     salesVolume: 2310,
     tags: ['#토트백', '#캔버스백', '#가죽핸들'],
-    description: '18oz 초고밀도 캔버스 몸판과 시간이 지날수록 에이징되는 천연 가죽 핸들이 어우러진 토트백입니다.',
+    description: '18oz 초고밀도 캔버스 몸판과 시간이 지날수록 에이징되는 새들 브라운 천연 가죽 핸들이 어우러진 토트백입니다.',
     fit: '정사이즈',
     touch: '묵직한 캔버스',
     chartType: 'bagTote',
@@ -1392,7 +1550,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '생활 방수 트윌 나일론 100%',
     fabricDetail: '와이드 50mm 웨빙 숄더 스트랩 · 이너 멀티 오거나이저',
     color: 'Charcoal',
-    colorNames: ['Charcoal', 'Black', 'Navy', 'Olive', 'Beige'],
+    colorNames: ['Charcoal', 'Black', 'Olive', 'Beige'],
     price: 44000,
     originalPrice: 58000,
     rating: 4.8,
@@ -1414,7 +1572,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '천연 세미 매트 소가죽 100%',
     fabricDetail: '길이 조절 핀 버클 스트랩 · 스웨이드 안감 마감',
     color: 'Black',
-    colorNames: ['Black', 'Charcoal', 'Beige', 'Navy', 'White'],
+    colorNames: ['Black', 'Charcoal', 'Beige', 'White'],
     price: 74000,
     originalPrice: 96000,
     rating: 4.9,
@@ -1437,7 +1595,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '16oz 헤비 코튼 캔버스 100%',
     fabricDetail: '40L 대용량 기내 반입 규격 · 바닥 마모 방지 아일렛',
     color: 'Beige',
-    colorNames: ['Beige', 'Charcoal', 'Black', 'Navy', 'Olive'],
+    colorNames: ['Beige', 'Charcoal', 'Black', 'Olive'],
     price: 54000,
     originalPrice: 72000,
     rating: 4.9,
@@ -1459,7 +1617,7 @@ const RAW_SEEDS: RawProductSeed[] = [
     fabric: '초경량 립스탑 나일론 100%',
     fabricDetail: '파라코드 스토퍼 스트랩 · 무게 95g 발수 원단',
     color: 'Olive',
-    colorNames: ['Olive', 'Black', 'Charcoal', 'Navy', 'Beige'],
+    colorNames: ['Olive', 'Black', 'Charcoal', 'Beige'],
     price: 22000,
     originalPrice: 29000,
     rating: 4.8,
@@ -1549,7 +1707,7 @@ export const CLOTHES_LIST: Product[] = RAW_SEEDS.map((s, idx) => {
 
 export const CATEGORIES = ['전체', '상의', '하의', '아우터', '슈즈', '모자/액세서리', '가방'] as const;
 export const STYLES = ['전체', '미니멀', '스트릿', '고프코어', '아메카지', '스마트 캐주얼', '애슬레저'] as const;
-export const COLORS = ['전체', 'Black', 'White', 'Charcoal', 'Beige', 'Navy', 'Olive', 'Silver Grey'] as const;
+export const COLORS = ['전체', 'Black', 'White', 'Charcoal', 'Beige', 'Brown', 'Navy', 'Olive', 'Sterling Silver', 'Gold', 'Silver Grey'] as const;
 export const PRICE_RANGES = [
   { label: '전체 가격', min: 0, max: 999999 },
   { label: '3만원 이하', min: 0, max: 30000 },
@@ -1574,18 +1732,18 @@ export const ROULETTE_SLICES: RouletteOption[] = [
     id: 'jackpot-10000',
     name: '10,000원',
     discount: 10000,
-    color: '#171717',
-    textColor: '#FFFFFF',
+    color: '#141414',
+    textColor: '#FAF9F6',
     badge: 'JACKPOT',
     probabilityWeight: 8,
-    message: '역대급 혜택! 10,000원 즉시 할인권에 당첨되셨습니다.',
+    message: '최상위 잭팟! 10,000원 즉시 할인권에 당첨되셨습니다.',
   },
   {
     id: 'coupon-5000',
     name: '5,000원',
     discount: 5000,
-    color: '#2563EB',
-    textColor: '#FFFFFF',
+    color: '#8C7A5B',
+    textColor: '#FAF9F6',
     badge: 'SPECIAL',
     probabilityWeight: 18,
     message: '축하합니다! 5,000원 특별 할인권이 즉시 적용됩니다.',
@@ -1594,8 +1752,8 @@ export const ROULETTE_SLICES: RouletteOption[] = [
     id: 'coupon-1000',
     name: '1,000원',
     discount: 1000,
-    color: '#E5E5E5',
-    textColor: '#171717',
+    color: '#F1F0EC',
+    textColor: '#141414',
     badge: 'PLUS',
     probabilityWeight: 26,
     message: '1,000원 할인권이 발급되었습니다.',
@@ -1604,8 +1762,8 @@ export const ROULETTE_SLICES: RouletteOption[] = [
     id: 'coupon-500',
     name: '500원',
     discount: 500,
-    color: '#525252',
-    textColor: '#FFFFFF',
+    color: '#5C4D3C',
+    textColor: '#FAF9F6',
     badge: 'BONUS',
     probabilityWeight: 22,
     message: '500원 할인 쿠폰이 적용되었습니다.',
@@ -1614,20 +1772,20 @@ export const ROULETTE_SLICES: RouletteOption[] = [
     id: 'coupon-100',
     name: '100원',
     discount: 100,
-    color: '#D4D4D4',
-    textColor: '#171717',
+    color: '#E5E3DD',
+    textColor: '#141414',
     badge: 'LUCKY',
     probabilityWeight: 16,
-    message: '100원 할인권 획득! 결제 금액에서 차감됩니다.',
+    message: '100원 할인권 획득! 결제 금액에서 즉시 차감됩니다.',
   },
   {
     id: 'miss-boom',
     name: '꽝',
     discount: 0,
-    color: '#F5F5F5',
-    textColor: '#737373',
+    color: '#FAF9F6',
+    textColor: '#6E6D68',
     badge: 'NEXT TIME',
     probabilityWeight: 10,
-    message: '아쉽지만 꽝! 다음 주문 시 재도전 혜택을 드립니다.',
+    message: '아쉽지만 꽝! 무료 재도전 또는 바로 결제를 진행하실 수 있습니다.',
   },
 ];

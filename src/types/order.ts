@@ -57,7 +57,8 @@ export interface OrderRecord {
   baseAddress: string;
   detailAddress: string;
   deliveryNote: string;
-  paymentMethod: 'card' | 'easy' | 'bank';
+  paymentMethod: 'card' | 'easy' | 'bank' | 'mobile';
+  paymentDetail?: string;
   courierName: string;
   courierPhone: string;
   trackingNumber: string;

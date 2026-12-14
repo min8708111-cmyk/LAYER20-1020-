@@ -2,32 +2,70 @@
 
 @layer base {
   * {
-    border-color: rgb(229 229 229 / 1);
+    border-color: #E5E3DD;
   }
-  
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #FAF9F6;
+    color: #141414;
+  }
+
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Pretendard Variable", Pretendard, "Plus Jakarta Sans", Roboto, Helvetica, Arial, sans-serif;
-    background-color: #ffffff;
-    color: #171717;
+    font-family: "Pretendard Variable", Pretendard, "Montserrat", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: -0.015em;
+    line-height: 1.6;
+    background-color: #FAF9F6;
+    color: #141414;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .font-display {
-    font-family: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Montserrat", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  .font-editorial {
+    font-family: "Montserrat", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: 0.08em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .font-serif-editorial {
+    font-family: "Cormorant Garamond", "Pretendard Variable", Georgia, serif;
+    letter-spacing: 0.02em;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
   }
 }
 
-/* Clean Minimal White Scrollbars */
+.ease-editorial {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Warm Editorial Gallery Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #fafafa;
+  background: #FAF9F6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4d4d4;
+  background: #D5D2CA;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #a3a3a3;
+  background: #8C7A5B;
 }

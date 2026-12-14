@@ -12,7 +12,6 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  CreditCard,
   SlidersHorizontal,
   Trophy,
   TrendingUp,
@@ -28,9 +27,11 @@ import {
   PRICE_RANGES,
   RouletteOption,
   PROMO_SLIDES,
+  EDITORIAL_SHOWCASE,
 } from './data/clothesData';
 import { RouletteModal } from './components/RouletteModal';
 import { ProductDetailModal } from './components/ProductDetailModal';
+import { QuickOptionSelectModal } from './components/QuickOptionSelectModal';
 import { StyleQuizModal } from './components/StyleQuizModal';
 import { CartDrawer, CartItem } from './components/CartDrawer';
 import { InfoNoticeModal } from './components/InfoNoticeModal';
@@ -80,6 +81,12 @@ export default function App() {
 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [selectedDetailProduct, setSelectedDetailProduct] = useState<Product | null>(null);
+
+  const [quickOptionTarget, setQuickOptionTarget] = useState<{
+    product: Product;
+    color: ColorOption;
+    mode: 'cart' | 'buy';
+  } | null>(null);
 
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [quizFilterNotice, setQuizFilterNotice] = useState<string | null>(null);
@@ -157,38 +164,9 @@ export default function App() {
     );
   };
 
-  // Category Counts
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { 전체: CLOTHES_LIST.length };
-    CATEGORIES.slice(1).forEach((cat) => {
-      counts[cat] = CLOTHES_LIST.filter((p) => p.category === cat).length;
-    });
-    return counts;
-  }, []);
-
-  // Available SubCategories for Selected Category
-  const availableSubCategories = useMemo(() => {
-    const source =
-      selectedCategory === '전체'
-        ? CLOTHES_LIST
-        : CLOTHES_LIST.filter((p) => p.category === selectedCategory);
-    const unique = Array.from(new Set(source.map((p) => p.subCategory)));
-    return ['전체', ...unique];
-  }, [selectedCategory]);
-
-  // Reset subCategory & visibleCount when category changes
-  const handleSelectCategory = (cat: string) => {
-    soundEffects.playClick();
-    setSelectedCategory(cat);
-    setSelectedSubCategory('전체');
-    setVisibleCount(cat === '전체' ? 24 : 30);
-  };
-
-  // Filtered & Sorted Products
-  const filteredProducts = useMemo(() => {
+  // Non-category filtered pool so category badge counts ALWAYS strictly match rendered items
+  const baseFilteredForCounts = useMemo(() => {
     return CLOTHES_LIST.filter((p) => {
-      if (selectedCategory !== '전체' && p.category !== selectedCategory) return false;
-      if (selectedSubCategory !== '전체' && p.subCategory !== selectedSubCategory) return false;
       if (selectedStyle !== '전체' && p.style !== selectedStyle) return false;
       if (selectedColorFilter !== '전체') {
         const matchesPrimary = p.color.toLowerCase().includes(selectedColorFilter.toLowerCase());
@@ -212,28 +190,58 @@ export default function App() {
           return false;
       }
       return true;
-    }).sort((a, b) => {
-      if (sortBy === 'rank') return a.rank - b.rank;
-      if (sortBy === 'sales') return b.salesVolume - a.salesVolume;
-      if (sortBy === 'popular') return b.reviewCount - a.reviewCount;
-      if (sortBy === 'rating') return b.rating - a.rating || b.reviewCount - a.reviewCount;
-      if (sortBy === 'priceLow') return a.price - b.price;
-      if (sortBy === 'discount') {
-        const discA = (a.originalPrice - a.price) / a.originalPrice;
-        const discB = (b.originalPrice - b.price) / b.originalPrice;
-        return discB - discA;
-      }
-      return 0;
     });
-  }, [
-    selectedCategory,
-    selectedSubCategory,
-    selectedStyle,
-    selectedColorFilter,
-    selectedPriceIndex,
-    searchQuery,
-    sortBy,
-  ]);
+  }, [selectedStyle, selectedColorFilter, selectedPriceIndex, searchQuery]);
+
+  // Category Counts (dynamically reflects exact rendered items per category)
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { 전체: baseFilteredForCounts.length };
+    CATEGORIES.slice(1).forEach((cat) => {
+      counts[cat] = baseFilteredForCounts.filter((p) => p.category === cat).length;
+    });
+    return counts;
+  }, [baseFilteredForCounts]);
+
+  // Available SubCategories for Selected Category
+  const availableSubCategories = useMemo(() => {
+    const source =
+      selectedCategory === '전체'
+        ? baseFilteredForCounts
+        : baseFilteredForCounts.filter((p) => p.category === selectedCategory);
+    const unique = Array.from(new Set(source.map((p) => p.subCategory)));
+    return ['전체', ...unique];
+  }, [selectedCategory, baseFilteredForCounts]);
+
+  // Reset subCategory & expand visibleCount when category changes so all category items render
+  const handleSelectCategory = (cat: string) => {
+    soundEffects.playClick();
+    setSelectedCategory(cat);
+    setSelectedSubCategory('전체');
+    setVisibleCount(cat === '전체' ? 24 : Math.max(50, CLOTHES_LIST.length));
+  };
+
+  // Filtered & Sorted Products
+  const filteredProducts = useMemo(() => {
+    return baseFilteredForCounts
+      .filter((p) => {
+        if (selectedCategory !== '전체' && p.category !== selectedCategory) return false;
+        if (selectedSubCategory !== '전체' && p.subCategory !== selectedSubCategory) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'rank') return a.rank - b.rank;
+        if (sortBy === 'sales') return b.salesVolume - a.salesVolume;
+        if (sortBy === 'popular') return b.reviewCount - a.reviewCount;
+        if (sortBy === 'rating') return b.rating - a.rating || b.reviewCount - a.reviewCount;
+        if (sortBy === 'priceLow') return a.price - b.price;
+        if (sortBy === 'discount') {
+          const discA = (a.originalPrice - a.price) / a.originalPrice;
+          const discB = (b.originalPrice - b.price) / b.originalPrice;
+          return discB - discA;
+        }
+        return 0;
+      });
+  }, [baseFilteredForCounts, selectedCategory, selectedSubCategory, sortBy]);
 
   const displayedProducts = useMemo(() => {
     return filteredProducts.slice(0, visibleCount);
@@ -254,10 +262,8 @@ export default function App() {
     return showAllBestRankings ? sorted.slice(0, 16) : sorted.slice(0, 8);
   }, [bestRankingCategory, bestRankingSort, showAllBestRankings]);
 
-  const getDefaultSize = (product: Product): string => {
-    if (product.sizes.includes('265')) return '265';
-    if (product.sizes.includes('M')) return 'M';
-    return product.sizes[0] || 'F';
+  const isFreeSizeOnly = (product: Product): boolean => {
+    return product.sizes.length === 1 && product.sizes[0] === 'F';
   };
 
   // Helper to get active color for a product card
@@ -273,6 +279,14 @@ export default function App() {
     setCardSelectedColors((prev) => ({ ...prev, [productId]: color }));
   };
 
+  const getProductLikeCount = (product: Product, isWishlisted: boolean): number => {
+    const baseLikes = Math.max(
+      24,
+      Math.round(product.salesVolume * 0.18 + product.reviewCount * 1.15)
+    );
+    return baseLikes + (isWishlisted ? 1 : 0);
+  };
+
   // Wishlist Toggle
   const toggleWishlist = (productId: string) => {
     soundEffects.playClick();
@@ -281,11 +295,17 @@ export default function App() {
     );
   };
 
-  // Add to Cart
+  // Add to Cart (never silently defaults multi-size items to M/265)
   const handleAddToCart = (product: Product, color?: ColorOption, size?: string) => {
     soundEffects.playClick();
     const targetColor = color || getProductColor(product);
-    const targetSize = size || getDefaultSize(product);
+    const targetSize = size || (isFreeSizeOnly(product) ? 'F' : '');
+
+    if (!targetSize) {
+      setIsDetailOpen(false);
+      setQuickOptionTarget({ product, color: targetColor, mode: 'cart' });
+      return;
+    }
 
     setCartItems((prev) => {
       const existing = prev.find(
@@ -328,11 +348,17 @@ export default function App() {
     setCartItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  // Direct Buy Now -> CheckoutModal
+  // Direct Buy Now -> CheckoutModal (requires explicit size for multi-size items)
   const handleBuyNow = (product: Product, color?: ColorOption, size?: string) => {
     soundEffects.playClick();
     const targetColor = color || getProductColor(product);
-    const targetSize = size || getDefaultSize(product);
+    const targetSize = size || (isFreeSizeOnly(product) ? 'F' : '');
+
+    if (!targetSize) {
+      setIsDetailOpen(false);
+      setQuickOptionTarget({ product, color: targetColor, mode: 'buy' });
+      return;
+    }
 
     setCheckoutItems([
       {
@@ -373,7 +399,7 @@ export default function App() {
     setRouletteTarget({
       product: targetProd,
       color: color || getProductColor(targetProd),
-      size: size || getDefaultSize(targetProd),
+      size: size || (isFreeSizeOnly(targetProd) ? 'F' : undefined),
     });
     setIsDetailOpen(false);
     setIsCheckoutOpen(false);
@@ -437,25 +463,25 @@ export default function App() {
   const currentSlide = PROMO_SLIDES[currentSlideIndex];
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-[#FAF9F6] text-[#141414] flex flex-col font-sans selection:bg-[#5C4D3C] selection:text-[#FAF9F6]">
       {/* SLIM ANNOUNCEMENT BAR */}
       {!topBannerDismissed && (
-        <div className="bg-neutral-900 text-white text-xs py-2 px-4 flex items-center justify-between">
+        <div className="bg-[#141414] text-[#FAF9F6] border-b border-[#2A2926] text-xs py-2 px-4 flex items-center justify-between">
           <div className="max-w-7xl mx-auto flex items-center gap-2.5 truncate">
-            <span className="font-semibold text-blue-400 flex items-center gap-1 shrink-0">
+            <span className="font-semibold text-[#C4B395] flex items-center gap-1 shrink-0 tracking-wide">
               <Clock className="w-3.5 h-3.5" />
               26SS SEASON ARCHIVE
             </span>
-            <span className="text-neutral-600 hidden sm:inline">|</span>
-            <span className="truncate hidden sm:inline text-neutral-200">
-              전 상품 무료배송 & 결제 시 프로모션 코드 <strong className="font-mono">URBAN10</strong> · 최대 10,000원 럭키 룰렛 할인
+            <span className="text-[#4B4944] hidden sm:inline">|</span>
+            <span className="truncate hidden sm:inline text-[#E5E3DD]">
+              전 상품 무료배송 & 결제 시 프로모션 코드 <strong className="font-mono text-[#FAF9F6]">URBAN10</strong> · 최대 10,000원 럭키 룰렛 할인
             </span>
             <button
               onClick={() => {
                 soundEffects.playClick();
                 setIsNoticeOpen(true);
               }}
-              className="text-white underline underline-offset-2 font-semibold text-[11px] ml-1 shrink-0 flex items-center gap-0.5 hover:text-blue-300"
+              className="text-[#FAF9F6] underline underline-offset-4 decoration-[#8C7A5B] font-semibold text-[11px] ml-1 shrink-0 flex items-center gap-0.5 hover:text-[#C4B395] transition-colors"
             >
               <span>혜택 보기</span>
               <ChevronRight className="w-3 h-3" />
@@ -463,7 +489,7 @@ export default function App() {
           </div>
           <button
             onClick={() => setTopBannerDismissed(true)}
-            className="text-neutral-400 hover:text-white p-1 shrink-0 ml-2"
+            className="text-[#9A9891] hover:text-[#FAF9F6] p-1 shrink-0 ml-2 transition-colors"
             aria-label="배너 닫기"
           >
             <X className="w-3.5 h-3.5" />
@@ -471,8 +497,8 @@ export default function App() {
         </div>
       )}
 
-      {/* TOP NAVIGATION BAR (3-Zone Contract) */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200">
+      {/* TOP NAVIGATION BAR (Glassmorphic 3-Zone Contract) */}
+      <header className="sticky top-0 z-30 bg-[#FAF9F6]/88 backdrop-blur-md border-b border-[#E5E3DD]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
           {/* Zone 1: Brand Wordmark */}
           <a
@@ -484,19 +510,19 @@ export default function App() {
             }}
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
           >
-            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-neutral-900 group-hover:text-blue-600 transition-colors">
+            <span className="font-display font-black text-lg sm:text-xl tracking-tight text-[#141414] group-hover:text-[#5C4D3C] transition-colors">
               URBAN SILHOUETTE
             </span>
           </a>
 
           {/* Zone 2: Clean Nav Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-neutral-600">
+          <nav className="hidden md:flex items-center gap-7 text-xs font-semibold text-[#6E6D68]">
             <a
               href="#best-ranking"
               onClick={() => setActiveView('shop')}
-              className="hover:text-neutral-900 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
+              className="hover:text-[#141414] transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
             >
-              <Trophy className="w-3.5 h-3.5 text-amber-500" />
+              <Trophy className="w-3.5 h-3.5 text-[#8C7A5B]" />
               <span>BEST 랭킹</span>
             </a>
             <button
@@ -504,28 +530,18 @@ export default function App() {
                 soundEffects.playClick();
                 setIsQuizOpen(true);
               }}
-              className="hover:text-neutral-900 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
+              className="hover:text-[#141414] transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>퍼스널 스타일 진단</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#8C7A5B]" />
+              <span>퍼스트 스타일 진단</span>
             </button>
             <a
               href="#catalog"
               onClick={() => setActiveView('shop')}
-              className="hover:text-neutral-900 transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#141414] transition-colors whitespace-nowrap shrink-0"
             >
               카테고리 컬렉션
             </a>
-            <button
-              onClick={() => {
-                soundEffects.playClick();
-                setIsNoticeOpen(true);
-              }}
-              className="hover:text-neutral-900 transition-colors whitespace-nowrap shrink-0 flex items-center gap-1"
-            >
-              <Bell className="w-3.5 h-3.5 text-neutral-700" />
-              <span>혜택 & 알림</span>
-            </button>
             <button
               onClick={() => {
                 soundEffects.playClick();
@@ -534,8 +550,8 @@ export default function App() {
               }}
               className={`transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
                 activeView === 'mypage'
-                  ? 'text-blue-600 font-bold underline underline-offset-4'
-                  : 'hover:text-neutral-900'
+                  ? 'text-[#5C4D3C] font-bold underline underline-offset-4 decoration-[#8C7A5B]'
+                  : 'hover:text-[#141414]'
               }`}
             >
               <User className="w-3.5 h-3.5" />
@@ -546,19 +562,11 @@ export default function App() {
           {/* Zone 3: Actions */}
           <div className="flex items-center gap-2 shrink-0">
             {activeCoupon && activeCoupon.discount > 0 && (
-              <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold tabular-nums">
-                <Ticket className="w-3 h-3" />
+              <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F3EFE8] text-[#5C4D3C] border border-[#DED6C6] text-[11px] font-bold tabular-nums">
+                <Ticket className="w-3 h-3 text-[#8C7A5B]" />
                 -{activeCoupon.discount.toLocaleString()}원 쿠폰 보유
               </span>
             )}
-
-            <button
-              onClick={() => handleOpenRoulette()}
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 shadow-sm"
-            >
-              <Ticket className="w-3.5 h-3.5" />
-              <span>럭키 룰렛</span>
-            </button>
 
             <button
               onClick={() => {
@@ -568,8 +576,8 @@ export default function App() {
               }}
               className={`md:hidden p-2 rounded-lg border transition-colors ${
                 activeView === 'mypage'
-                  ? 'border-blue-600 bg-blue-50 text-blue-700'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+                  ? 'border-[#8C7A5B] bg-[#F3EFE8] text-[#5C4D3C]'
+                  : 'border-[#E5E3DD] bg-[#FAF9F6] text-[#141414] hover:bg-[#F1F0EC]'
               }`}
               aria-label="마이페이지"
             >
@@ -581,10 +589,11 @@ export default function App() {
                 soundEffects.playClick();
                 setIsNoticeOpen(true);
               }}
-              className="md:hidden p-2 rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
-              aria-label="혜택 알림"
+              className="p-2 sm:px-3 sm:py-2 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              aria-label="혜택 & 알림"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4 h-4 text-[#5C4D3C]" />
+              <span className="hidden sm:inline text-xs font-semibold">혜택 & 알림</span>
             </button>
 
             <button
@@ -592,13 +601,13 @@ export default function App() {
                 soundEffects.playClick();
                 setIsCartOpen(true);
               }}
-              className="relative p-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-800 transition-colors flex items-center gap-1.5"
+              className="relative p-2 sm:px-3 sm:py-2 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               aria-label="장바구니"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-4 h-4 text-[#141414]" />
               <span className="hidden sm:inline text-xs font-semibold">장바구니</span>
               {totalCartCount > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-neutral-900 text-white font-bold text-[10px] leading-none tabular-nums">
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#5C4D3C] text-[#FAF9F6] font-bold text-[10px] leading-none tabular-nums">
                   {totalCartCount}
                 </span>
               )}
@@ -625,29 +634,30 @@ export default function App() {
       ) : (
         <>
 
-      {/* HERO EDITORIAL ANNOUNCEMENT CAROUSEL (MINIMAL WHITE SPLIT LAYOUT) */}
-      <section className="bg-white border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="relative rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50 grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:min-h-[430px]">
+      {/* HERO EDITORIAL ANNOUNCEMENT CAROUSEL (WARM GALLERY SPLIT LAYOUT) */}
+      <section className="bg-[#FAF9F6] border-b border-[#E5E3DD]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+          <div className="relative rounded-2xl overflow-hidden border border-[#E5E3DD] bg-[#F7F6F2] grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:min-h-[440px] shadow-[0_18px_45px_-28px_rgba(20,20,20,0.16)]">
             {/* Left Copy Panel */}
-            <div className="lg:col-span-7 p-7 sm:p-10 lg:p-14 flex flex-col justify-between bg-white">
+            <div className="lg:col-span-7 p-7 sm:p-10 lg:p-14 flex flex-col justify-between bg-[#FAF9F6]">
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-1 rounded-md bg-neutral-900 text-white font-mono font-bold text-[10px] tracking-wider uppercase">
+                <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-display font-medium tracking-[0.08em] uppercase">
+                  <span className="px-2.5 py-1 rounded-md bg-[#141414] text-[#FAF9F6]">
                     {currentSlide.badge}
                   </span>
-                  <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
+                  <span className="px-2.5 py-1 rounded-md bg-[#F3EFE8] text-[#5C4D3C] border border-[#DED6C6] tabular-nums">
                     {currentSlide.discountRate}
                   </span>
                 </div>
 
                 <div>
-                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black font-display tracking-tight text-neutral-900 leading-[1.12]">
-                    {currentSlide.title}
-                    <br />
-                    <span className="text-blue-600">{currentSlide.highlight}</span>
+                  <h1 className="text-2xl sm:text-3xl lg:text-[2.625rem] font-display font-semibold tracking-[0.08em] text-[#141414] leading-[1.22] uppercase">
+                    <span className="block">{currentSlide.title}</span>
+                    <span className="block mt-1.5 font-editorial font-medium tracking-[0.08em] text-[#5C4D3C]">
+                      {currentSlide.highlight}
+                    </span>
                   </h1>
-                  <p className="text-xs sm:text-sm text-neutral-600 mt-3 leading-relaxed max-w-lg">
+                  <p className="text-xs sm:text-sm text-[#6E6D68] mt-3.5 leading-relaxed max-w-lg">
                     {currentSlide.subtitle}
                   </p>
                 </div>
@@ -657,24 +667,20 @@ export default function App() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <a
                     href={currentSlideIndex === 1 || currentSlideIndex === 2 ? '#best-ranking' : '#catalog'}
-                    className="px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-neutral-900 text-white hover:bg-neutral-800 transition-colors flex items-center gap-1.5 shadow-sm whitespace-nowrap"
+                    className="group px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#141414] text-[#FAF9F6] hover:bg-[#2A2926] transition-all duration-200 ease-editorial flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98]"
                   >
                     <span>{currentSlide.primaryCta}</span>
-                    <ChevronRight className="w-4 h-4" />
+                    <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                   </a>
 
                   <button
                     onClick={() => {
                       soundEffects.playClick();
-                      if (currentSlideIndex === 2) {
-                        handleOpenRoulette();
-                      } else {
-                        setIsQuizOpen(true);
-                      }
+                      setIsQuizOpen(true);
                     }}
-                    className="px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-white border border-neutral-300 text-neutral-900 hover:border-neutral-900 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#FAF9F6] border border-[#E5E3DD] text-[#141414] hover:border-[#8C7A5B] hover:bg-[#F3EFE8]/60 transition-all duration-200 ease-editorial flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98]"
                   >
-                    <Sparkles className="w-4 h-4 text-blue-600" />
+                    <Sparkles className="w-4 h-4 text-[#8C7A5B]" />
                     <span>{currentSlide.secondaryCta}</span>
                   </button>
                 </div>
@@ -687,7 +693,7 @@ export default function App() {
                         (prev) => (prev - 1 + PROMO_SLIDES.length) % PROMO_SLIDES.length
                       )
                     }
-                    className="p-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 transition-colors"
+                    className="p-2 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#F1F0EC] text-[#141414] transition-colors"
                     aria-label="이전 슬라이드"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -697,8 +703,8 @@ export default function App() {
                       <button
                         key={s.id}
                         onClick={() => setCurrentSlideIndex(idx)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx === currentSlideIndex ? 'w-6 bg-neutral-900' : 'w-1.5 bg-neutral-300'
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          idx === currentSlideIndex ? 'w-6 bg-[#5C4D3C]' : 'w-1.5 bg-[#D5D2CA] hover:bg-[#8C7A5B]'
                         }`}
                         aria-label={`슬라이드 ${idx + 1}`}
                       />
@@ -708,7 +714,7 @@ export default function App() {
                     onClick={() =>
                       setCurrentSlideIndex((prev) => (prev + 1) % PROMO_SLIDES.length)
                     }
-                    className="p-2 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-700 transition-colors"
+                    className="p-2 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#F1F0EC] text-[#141414] transition-colors"
                     aria-label="다음 슬라이드"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -718,11 +724,11 @@ export default function App() {
             </div>
 
             {/* Right Editorial Visual */}
-            <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-neutral-100 border-t lg:border-t-0 lg:border-l border-neutral-200 overflow-hidden">
+            <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#F1F0EC] border-t lg:border-t-0 lg:border-l border-[#E5E3DD] overflow-hidden">
               <img
                 src={currentSlide.image}
                 alt={currentSlide.title}
-                className="w-full h-full object-cover transition-transform duration-700"
+                className="w-full h-full object-cover transition-transform duration-700 ease-editorial"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -730,35 +736,108 @@ export default function App() {
         </div>
       </section>
 
-      {/* DEDICATED BEST SELLERS RANKING SECTION */}
-      <section id="best-ranking" className="bg-neutral-50/70 border-b border-neutral-200 py-8 sm:py-10">
+      {/* EDITORIAL LOOKBOOK CURATION SHOWCASE STRIP (HIGH-CONTRAST DARK OBSIDIAN BAND) */}
+      <section className="bg-[#181818] text-[#FAF9F6] border-b border-[#2A2926] py-10 sm:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-neutral-200">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-blue-600 uppercase tracking-widest">
-                <Trophy className="w-3.5 h-3.5 text-amber-500" />
+              <span className="text-[11px] font-display font-bold text-[#C4B395] uppercase tracking-[0.18em]">
+                26SS LOOKBOOK SHOWCASE
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#FAF9F6] mt-1">
+                무드별 에디토리얼 큐레이션
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                soundEffects.playClick();
+                setIsQuizOpen(true);
+              }}
+              className="text-xs font-semibold text-[#B5B1A8] hover:text-[#FAF9F6] flex items-center gap-1 shrink-0 transition-colors"
+            >
+              <span>스타일이 고민될 땐 퍼스트 스타일 진단</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[#8C7A5B]" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {EDITORIAL_SHOWCASE.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  soundEffects.playClick();
+                  setSelectedCategory(item.filterCategory);
+                  setSelectedStyle(item.filterStyle);
+                  setSelectedSubCategory('전체');
+                  setQuizFilterNotice(null);
+                  setVisibleCount(CLOTHES_LIST.length);
+                  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="group text-left bg-[#21201E] border border-[#302E2A] hover:border-[#8C7A5B] rounded-2xl overflow-hidden transition-all duration-200 ease-editorial hover:-translate-y-0.5 flex flex-col"
+              >
+                <div className="aspect-[16/10] w-full bg-[#141414] border-b border-[#302E2A] overflow-hidden">
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-editorial"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-3.5">
+                  <div>
+                    <span className="text-[10px] font-display font-bold text-[#C4B395] tracking-[0.14em] uppercase">
+                      {item.eyebrow}
+                    </span>
+                    <h3 className="text-sm sm:text-base font-bold text-[#FAF9F6] mt-1 group-hover:text-[#D9C7A7] transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs text-[#A8A49B] mt-1.5 line-clamp-2 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                  <div className="inline-flex items-center gap-1 text-xs font-bold text-[#FAF9F6]">
+                    <span>{item.ctaLabel}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-[#C4B395] group-hover:translate-x-0.5 transition-transform" />
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* DEDICATED BEST SELLERS RANKING SECTION (WARM GALLERY BAND) */}
+      <section id="best-ranking" className="bg-[#F7F6F2] border-b border-[#E5E3DD] py-10 sm:py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#E5E3DD]">
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-[#5C4D3C] uppercase tracking-[0.16em]">
+                <Trophy className="w-3.5 h-3.5 text-[#8C7A5B]" />
                 REAL-TIME BEST SELLERS LEADERBOARD
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 mt-1">
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141414] mt-1">
                 BEST 랭킹
               </h2>
-              <p className="text-xs text-neutral-500 mt-1">
+              <p className="text-xs text-[#6E6D68] mt-1">
                 실시간 누적 판매량과 고객 만족도(평점) 기준으로 매일 업데이트되는 베스트셀러 순위
               </p>
             </div>
 
             {/* Dynamic Sort Toggle: Sales Volume vs High Rating */}
-            <div className="flex items-center gap-2 self-start md:self-auto bg-white p-1 rounded-xl border border-neutral-200 shadow-xs">
+            <div className="flex items-center gap-1.5 self-start md:self-auto bg-[#FAF9F6] p-1 rounded-xl border border-[#E5E3DD]">
               <button
                 type="button"
                 onClick={() => {
                   soundEffects.playClick();
                   setBestRankingSort('sales');
                 }}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-200 ${
                   bestRankingSort === 'sales'
-                    ? 'bg-neutral-900 text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900'
+                    ? 'bg-[#141414] text-[#FAF9F6]'
+                    : 'text-[#6E6D68] hover:text-[#141414]'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5" />
@@ -770,10 +849,10 @@ export default function App() {
                   soundEffects.playClick();
                   setBestRankingSort('rating');
                 }}
-                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all duration-200 ${
                   bestRankingSort === 'rating'
-                    ? 'bg-neutral-900 text-white shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900'
+                    ? 'bg-[#141414] text-[#FAF9F6]'
+                    : 'text-[#6E6D68] hover:text-[#141414]'
                 }`}
               >
                 <Star className="w-3.5 h-3.5" />
@@ -783,7 +862,7 @@ export default function App() {
           </div>
 
           {/* BEST Ranking Category Tabs */}
-          <div className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+          <div className="mt-5 flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
             {CATEGORIES.map((cat) => {
               const isActive = bestRankingCategory === cat;
               return (
@@ -794,10 +873,10 @@ export default function App() {
                     soundEffects.playClick();
                     setBestRankingCategory(cat);
                   }}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-200 border ${
                     isActive
-                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                      : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                      ? 'bg-[#5C4D3C] text-[#FAF9F6] border-[#5C4D3C]'
+                      : 'bg-[#FAF9F6] text-[#6E6D68] border-[#E5E3DD] hover:border-[#8C7A5B] hover:text-[#141414]'
                   }`}
                 >
                   {cat}
@@ -807,28 +886,29 @@ export default function App() {
           </div>
 
           {/* Ranked Cards Grid */}
-          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {bestRankedProducts.map((product, idx) => {
               const rankNum = idx + 1;
+              const isWishlisted = wishlist.includes(product.id);
+              const likeCount = getProductLikeCount(product, isWishlisted);
               const activeColor = getProductColor(product);
               const activeImageUrl = product.colorImages?.[activeColor.name] || product.image;
               const discountPct = Math.round(
                 ((product.originalPrice - product.price) / product.originalPrice) * 100
               );
 
-              const rankBadge =
+              const rankLabel = `NO.${String(rankNum).padStart(2, '0')}`;
+              const rankToneClass =
                 rankNum === 1
-                  ? { label: '🥇 1st', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
-                  : rankNum === 2
-                    ? { label: '🥈 2nd', cls: 'bg-neutral-200 text-neutral-900 border-neutral-300' }
-                    : rankNum === 3
-                      ? { label: '🥉 3rd', cls: 'bg-orange-100 text-orange-900 border-orange-300' }
-                      : { label: `${rankNum}th`, cls: 'bg-neutral-900 text-white border-neutral-900' };
+                  ? 'bg-[#5C4D3C] text-[#FAF9F6] border-[#5C4D3C]'
+                  : rankNum <= 3
+                    ? 'bg-[#8C7A5B] text-[#FAF9F6] border-[#8C7A5B]'
+                    : 'bg-[#141414] text-[#FAF9F6] border-[#141414]';
 
               return (
                 <article
                   key={`best-${product.id}`}
-                  className="group bg-white border border-neutral-200 hover:border-neutral-400 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:shadow-md"
+                  className="group bg-[#FAF9F6] border border-[#E5E3DD] hover:border-[#8C7A5B] hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(20,20,20,0.16)] rounded-2xl overflow-hidden flex flex-col transition-all duration-200 ease-editorial"
                 >
                   <div
                     onClick={() => {
@@ -836,45 +916,46 @@ export default function App() {
                       setSelectedDetailProduct(product);
                       setIsDetailOpen(true);
                     }}
-                    className="relative aspect-[4/5] bg-white border-b border-neutral-100 overflow-hidden cursor-pointer flex items-center justify-center p-3"
+                    className="relative aspect-[4/5] bg-[#F1F0EC] border-b border-[#E5E3DD] overflow-hidden cursor-pointer flex items-center justify-center p-5"
                   >
                     <img
                       src={activeImageUrl}
                       alt={`${product.name} - ${activeColor.name}`}
                       loading="lazy"
-                      className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
+                      className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500 ease-editorial"
                       referrerPolicy="no-referrer"
                     />
 
-                    {/* Prominent Visual Rank Badge */}
-                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    {/* Minimal Architectural Rank Tag */}
+                    <div className="absolute top-3 left-3">
                       <span
-                        className={`px-2.5 py-1 rounded-lg border font-display font-extrabold text-xs shadow-sm ${rankBadge.cls}`}
+                        className={`px-2.5 py-1 rounded-md border font-display font-bold text-[11px] tracking-wider ${rankToneClass}`}
                       >
-                        {rankBadge.label}
+                        {rankLabel}
                       </span>
                     </div>
 
-                    {/* Live Sort Metric Pill */}
+                    {/* Clean Metric & Active Color Strip */}
                     <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-semibold">
-                      <span className="px-2 py-0.5 rounded bg-white/95 border border-neutral-200 text-neutral-700 tabular-nums shadow-xs">
+                      <span className="px-2 py-0.5 rounded bg-[#FAF9F6]/92 backdrop-blur-xs border border-[#E5E3DD] text-[#141414] tabular-nums">
                         {bestRankingSort === 'sales'
                           ? `판매 ${product.salesVolume.toLocaleString()}개`
                           : `★ ${product.rating.toFixed(1)} (${product.reviewCount.toLocaleString()})`}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-neutral-900/90 text-white truncate max-w-[95px]">
+                      <span className="px-2 py-0.5 rounded bg-[#141414] text-[#FAF9F6] truncate max-w-[95px]">
                         {activeColor.name}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5">
                     <div>
-                      <div className="flex items-center justify-between text-[10px] text-neutral-500">
-                        <span className="font-bold uppercase tracking-wider text-neutral-700">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#6E6D68]">
+                        <span className="font-bold uppercase tracking-wider text-[#141414]">
                           {product.brand}
                         </span>
-                        <span>{product.subCategory}</span>
+                        <span className="text-[#D5D2CA]">·</span>
+                        <span className="truncate">{product.subCategory}</span>
                       </div>
                       <h3
                         onClick={() => {
@@ -882,13 +963,13 @@ export default function App() {
                           setSelectedDetailProduct(product);
                           setIsDetailOpen(true);
                         }}
-                        className="text-xs sm:text-sm font-semibold text-neutral-900 mt-1 line-clamp-1 cursor-pointer hover:text-blue-600"
+                        className="text-xs sm:text-sm font-semibold text-[#141414] mt-1 line-clamp-1 cursor-pointer hover:text-[#5C4D3C] transition-colors"
                       >
                         {product.name}
                       </h3>
 
                       {/* Color Swatches */}
-                      <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {product.colors.map((c) => {
                             const isSel = activeColor.name === c.name;
@@ -901,24 +982,58 @@ export default function App() {
                                 aria-label={`${product.name} ${c.name} 컬러 선택`}
                                 className={`w-3.5 h-3.5 rounded-full border transition-all ${
                                   isSel
-                                    ? 'ring-2 ring-neutral-900 ring-offset-1 border-neutral-400 scale-110'
-                                    : 'border-neutral-300 hover:scale-110'
+                                    ? 'ring-2 ring-[#5C4D3C] ring-offset-1 ring-offset-[#FAF9F6] border-[#8C7A5B] scale-110'
+                                    : 'border-[#D5D2CA] hover:scale-110'
                                 }`}
                                 style={{ backgroundColor: c.hex }}
                               />
                             );
                           })}
                         </div>
-                        <span className="text-[11px] font-bold text-neutral-900 tabular-nums">
+                        <span className="text-xs font-bold text-[#141414] tabular-nums">
                           {discountPct > 0 && (
-                            <span className="text-blue-600 mr-1">{discountPct}%</span>
+                            <span className="text-[#8C7A5B] mr-1">{discountPct}%</span>
                           )}
                           ₩{product.price.toLocaleString()}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 pt-1">
+                    <div className="pt-2.5 mt-1 border-t border-[#E5E3DD]/80 flex items-center justify-between text-[11px] text-[#6E6D68] tabular-nums">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWishlist(product.id);
+                          }}
+                          className="inline-flex items-center gap-1 hover:text-[#141414] transition-colors active:scale-95"
+                          aria-label={`${product.name} 좋아요`}
+                        >
+                          <Heart
+                            className={`w-3.5 h-3.5 transition-colors ${
+                              isWishlisted ? 'fill-[#5C4D3C] text-[#5C4D3C]' : 'text-[#6E6D68]'
+                            }`}
+                          />
+                          <span className={isWishlisted ? 'font-semibold text-[#141414]' : ''}>
+                            {likeCount.toLocaleString()}
+                          </span>
+                        </button>
+                        <span className="text-[#D5D2CA]" aria-hidden="true">
+                          ·
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            soundEffects.playClick();
+                            setSelectedDetailProduct(product);
+                            setIsDetailOpen(true);
+                          }}
+                          className="hover:text-[#141414] transition-colors"
+                        >
+                          리뷰 {product.reviewCount.toLocaleString()}
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => {
@@ -926,16 +1041,10 @@ export default function App() {
                           setSelectedDetailProduct(product);
                           setIsDetailOpen(true);
                         }}
-                        className="flex-1 py-2 px-2.5 rounded-lg border border-neutral-200 bg-neutral-50 hover:border-neutral-900 text-neutral-800 text-[11px] font-bold transition-colors"
+                        className="inline-flex items-center gap-0.5 text-[#6E6D68] hover:text-[#141414] font-medium transition-colors"
                       >
-                        상세 · 실측표
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleBuyNow(product, activeColor, getDefaultSize(product))}
-                        className="flex-1 py-2 px-2.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-bold transition-colors"
-                      >
-                        바로 구매
+                        <span>상세 보기</span>
+                        <ChevronRight className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
@@ -944,14 +1053,14 @@ export default function App() {
             })}
           </div>
 
-          <div className="mt-6 flex justify-center">
+          <div className="mt-7 flex justify-center">
             <button
               type="button"
               onClick={() => {
                 soundEffects.playClick();
                 setShowAllBestRankings((prev) => !prev);
               }}
-              className="px-6 py-2.5 rounded-xl border border-neutral-300 bg-white hover:border-neutral-900 text-neutral-900 text-xs font-bold transition-colors shadow-xs"
+              className="px-6 py-2.5 rounded-xl border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414] text-xs font-bold transition-colors"
             >
               {showAllBestRankings ? 'BEST TOP 8만 보기' : 'BEST 랭킹 TOP 16 전체 보기'}
             </button>
@@ -959,32 +1068,32 @@ export default function App() {
         </div>
       </section>
 
-      {/* CATALOG & FILTER SECTION */}
-      <main id="catalog" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      {/* CATALOG & FILTER SECTION (WARM ALABASTER GALLERY) */}
+      <main id="catalog" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
         {/* Section Heading + Search */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-neutral-200">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E5E3DD]">
           <div>
-            <span className="text-[11px] font-mono font-bold text-blue-600 uppercase tracking-widest">
+            <span className="text-[11px] font-mono font-bold text-[#5C4D3C] uppercase tracking-[0.16em]">
               CURATED COLLECTION · {CLOTHES_LIST.length} UNIQUE ITEMS
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 mt-1">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141414] mt-1">
               카테고리별 모던 맨즈웨어 셀렉션
             </h2>
           </div>
 
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#6E6D68] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="상품명, 브랜드, 핏, 원단 검색..."
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-neutral-200 bg-neutral-50 text-xs sm:text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:border-neutral-900 transition-colors"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[#E5E3DD] bg-[#F1F0EC]/70 text-xs sm:text-sm text-[#141414] placeholder:text-[#9A9891] focus:outline-none focus:bg-[#FFFFFF] focus:border-[#8C7A5B] transition-colors"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E6D68] hover:text-[#141414]"
                 aria-label="검색어 지우기"
               >
                 <X className="w-4 h-4" />
@@ -995,15 +1104,15 @@ export default function App() {
 
         {/* Quiz Active Notice */}
         {quizFilterNotice && (
-          <div className="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3 text-xs">
+          <div className="mt-4 p-3.5 rounded-xl bg-[#F3EFE8] border border-[#DED6C6] flex items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-blue-600 shrink-0" />
-              <span className="font-bold text-blue-950">퍼스널 스타일 진단 결과 적용 중:</span>
-              <span className="text-blue-700 font-medium">{quizFilterNotice}</span>
+              <Sparkles className="w-4 h-4 text-[#8C7A5B] shrink-0" />
+              <span className="font-bold text-[#141414]">퍼스트 스타일 진단 결과 적용 중:</span>
+              <span className="text-[#5C4D3C] font-semibold">{quizFilterNotice}</span>
             </div>
             <button
               onClick={handleResetFilters}
-              className="text-blue-700 font-bold hover:underline shrink-0"
+              className="text-[#5C4D3C] font-bold hover:underline underline-offset-4 shrink-0"
             >
               필터 초기화
             </button>
@@ -1018,16 +1127,16 @@ export default function App() {
               <button
                 key={cat}
                 onClick={() => handleSelectCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all border ${
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 border ${
                   isActive
-                    ? 'bg-neutral-900 text-white border-neutral-900 shadow-sm'
-                    : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 hover:text-neutral-900'
+                    ? 'bg-[#141414] text-[#FAF9F6] border-[#141414]'
+                    : 'bg-[#F7F6F2] text-[#6E6D68] border-[#E5E3DD] hover:border-[#8C7A5B] hover:text-[#141414]'
                 }`}
               >
                 <span>{cat}</span>
                 <span
                   className={`ml-1.5 text-[11px] font-mono tabular-nums ${
-                    isActive ? 'text-neutral-300' : 'text-neutral-400'
+                    isActive ? 'text-[#C4B395]' : 'text-[#9A9891]'
                   }`}
                 >
                   {categoryCounts[cat]}
@@ -1039,8 +1148,8 @@ export default function App() {
 
         {/* Sub-Category Chips (Fit / Silhouette / Item Type) */}
         {availableSubCategories.length > 2 && (
-          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-2">
-            <span className="text-[11px] font-semibold text-neutral-400 mr-1 whitespace-nowrap shrink-0">
+          <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+            <span className="text-[11px] font-semibold text-[#6E6D68] mr-1 whitespace-nowrap shrink-0">
               세부 품목:
             </span>
             {availableSubCategories.map((sub) => {
@@ -1054,8 +1163,8 @@ export default function App() {
                   }}
                   className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors border ${
                     isActive
-                      ? 'bg-blue-50 text-blue-700 border-blue-300 font-semibold'
-                      : 'bg-neutral-50 text-neutral-600 border-neutral-200 hover:border-neutral-400'
+                      ? 'bg-[#F3EFE8] text-[#5C4D3C] border-[#8C7A5B] font-semibold'
+                      : 'bg-[#FAF9F6] text-[#6E6D68] border-[#E5E3DD] hover:border-[#8C7A5B] hover:text-[#141414]'
                   }`}
                 >
                   {sub}
@@ -1066,10 +1175,10 @@ export default function App() {
         )}
 
         {/* Secondary Attribute Filters & Sort Bar */}
-        <div className="mt-3 p-3.5 rounded-xl bg-neutral-50 border border-neutral-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="mt-3 p-3.5 rounded-xl bg-[#F7F6F2] border border-[#E5E3DD] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 text-neutral-500 font-semibold mr-1">
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-1 text-[#6E6D68] font-semibold mr-1">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8C7A5B]" />
               상세 필터
             </span>
 
@@ -1080,7 +1189,7 @@ export default function App() {
                 soundEffects.playClick();
                 setSelectedStyle(e.target.value);
               }}
-              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-800 font-medium focus:outline-none focus:border-neutral-900"
+              className="px-3 py-1.5 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] text-[#141414] font-medium focus:outline-none focus:border-[#8C7A5B]"
             >
               {STYLES.map((s) => (
                 <option key={s} value={s}>
@@ -1096,7 +1205,7 @@ export default function App() {
                 soundEffects.playClick();
                 setSelectedColorFilter(e.target.value);
               }}
-              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-800 font-medium focus:outline-none focus:border-neutral-900"
+              className="px-3 py-1.5 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] text-[#141414] font-medium focus:outline-none focus:border-[#8C7A5B]"
             >
               {COLORS.map((c) => (
                 <option key={c} value={c}>
@@ -1112,7 +1221,7 @@ export default function App() {
                 soundEffects.playClick();
                 setSelectedPriceIndex(Number(e.target.value));
               }}
-              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-800 font-medium focus:outline-none focus:border-neutral-900"
+              className="px-3 py-1.5 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] text-[#141414] font-medium focus:outline-none focus:border-[#8C7A5B]"
             >
               {PRICE_RANGES.map((pr, idx) => (
                 <option key={pr.label} value={idx}>
@@ -1129,7 +1238,7 @@ export default function App() {
               searchQuery) && (
               <button
                 onClick={handleResetFilters}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-neutral-500 hover:text-neutral-900 flex items-center gap-1"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#5C4D3C] hover:text-[#141414] flex items-center gap-1"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>초기화</span>
@@ -1138,8 +1247,8 @@ export default function App() {
           </div>
 
           <div className="flex items-center justify-between lg:justify-end gap-3 text-xs">
-            <span className="text-neutral-500 tabular-nums">
-              검색 결과 <strong className="text-neutral-900">{filteredProducts.length}</strong>개
+            <span className="text-[#6E6D68] tabular-nums">
+              검색 결과 <strong className="text-[#141414]">{filteredProducts.length}</strong>개
             </span>
             <select
               value={sortBy}
@@ -1149,7 +1258,7 @@ export default function App() {
                   e.target.value as 'rank' | 'sales' | 'popular' | 'rating' | 'priceLow' | 'discount'
                 );
               }}
-              className="px-3 py-1.5 rounded-lg border border-neutral-200 bg-white text-neutral-900 font-semibold focus:outline-none focus:border-neutral-900"
+              className="px-3 py-1.5 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] text-[#141414] font-semibold focus:outline-none focus:border-[#8C7A5B]"
             >
               <option value="rank">추천 랭킹순</option>
               <option value="sales">판매량 높은순</option>
@@ -1163,21 +1272,22 @@ export default function App() {
 
         {/* PRODUCT GRID */}
         {displayedProducts.length === 0 ? (
-          <div className="py-24 text-center space-y-3 border border-dashed border-neutral-200 rounded-2xl mt-6 bg-neutral-50">
-            <p className="text-base font-bold text-neutral-900">조건에 일치하는 상품이 없습니다.</p>
-            <p className="text-xs text-neutral-500">다른 카테고리나 필터 조건을 선택해 보세요.</p>
+          <div className="py-24 text-center space-y-3 border border-dashed border-[#E5E3DD] rounded-2xl mt-6 bg-[#F7F6F2]">
+            <p className="text-base font-bold text-[#141414]">조건에 일치하는 상품이 없습니다.</p>
+            <p className="text-xs text-[#6E6D68]">다른 카테고리나 필터 조건을 선택해 보세요.</p>
             <button
               onClick={handleResetFilters}
-              className="mt-2 px-5 py-2.5 rounded-xl bg-neutral-900 text-white text-xs font-bold hover:bg-neutral-800 transition-colors"
+              className="mt-2 px-5 py-2.5 rounded-xl bg-[#141414] text-[#FAF9F6] text-xs font-bold hover:bg-[#2A2926] transition-colors"
             >
               전체 상품 다시 보기
             </button>
           </div>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {displayedProducts.map((product) => {
                 const isWishlisted = wishlist.includes(product.id);
+                const likeCount = getProductLikeCount(product, isWishlisted);
                 const activeColor = getProductColor(product);
                 const activeImageUrl = product.colorImages?.[activeColor.name] || product.image;
                 const discountPct = Math.round(
@@ -1187,28 +1297,36 @@ export default function App() {
                 return (
                   <article
                     key={product.id}
-                    className="group bg-white border border-neutral-200 hover:border-neutral-400 rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:shadow-lg"
+                    className="group bg-[#FAF9F6] border border-[#E5E3DD] hover:border-[#8C7A5B] hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-18px_rgba(20,20,20,0.16)] rounded-2xl overflow-hidden flex flex-col transition-all duration-200 ease-editorial"
                   >
-                    {/* Product Image Frame (Color-Linked Full Flat-Lay) */}
+                    {/* Product Image Frame (Color-Linked Full Flat-Lay on #F1F0EC) */}
                     <div
                       onClick={() => {
                         soundEffects.playClick();
                         setSelectedDetailProduct(product);
                         setIsDetailOpen(true);
                       }}
-                      className="relative aspect-[4/5] bg-white border-b border-neutral-100 overflow-hidden cursor-pointer flex items-center justify-center p-3"
+                      className="relative aspect-[4/5] bg-[#F1F0EC] border-b border-[#E5E3DD] overflow-hidden cursor-pointer flex items-center justify-center p-5"
                     >
                       <img
                         src={activeImageUrl}
                         alt={`${product.name} - ${activeColor.name}`}
                         loading="lazy"
-                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500"
+                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500 ease-editorial"
                         referrerPolicy="no-referrer"
                       />
 
-                      {/* Single Clean Top Badge */}
+                      {/* Single Clean Editorial Badge */}
                       <div className="absolute top-3 left-3">
-                        <span className="px-2.5 py-1 rounded-md bg-white/95 text-neutral-900 border border-neutral-200 font-display font-bold text-[11px] shadow-sm">
+                        <span
+                          className={`px-2.5 py-1 rounded-md font-display font-bold text-[10px] tracking-wider uppercase border ${
+                            product.badge === 'BEST' || product.badge === 'LIMITED'
+                              ? 'bg-[#5C4D3C] text-[#FAF9F6] border-[#5C4D3C]'
+                              : product.badge
+                                ? 'bg-[#FAF9F6] text-[#141414] border-[#E5E3DD]'
+                                : 'bg-[#FAF9F6]/90 text-[#6E6D68] border-[#E5E3DD]'
+                          }`}
+                        >
                           {product.badge ? product.badge : `NO.${product.rank}`}
                         </span>
                       </div>
@@ -1220,26 +1338,27 @@ export default function App() {
                           e.stopPropagation();
                           toggleWishlist(product.id);
                         }}
-                        className={`absolute top-3 right-3 p-2 rounded-full border shadow-sm transition-all active:scale-90 ${
+                        className={`absolute top-3 right-3 p-2 rounded-full border transition-all duration-200 active:scale-90 ${
                           isWishlisted
-                            ? 'bg-rose-500 border-rose-500 text-white'
-                            : 'bg-white/95 border-neutral-200 text-neutral-600 hover:text-neutral-900'
+                            ? 'bg-[#141414] border-[#141414] text-[#C4B395]'
+                            : 'bg-[#FAF9F6]/92 border-[#E5E3DD] text-[#6E6D68] hover:text-[#141414] hover:border-[#8C7A5B]'
                         }`}
                         aria-label="찜하기"
                       >
-                        <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-white' : ''}`} />
+                        <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#C4B395]' : ''}`} />
                       </button>
                     </div>
 
                     {/* Card Details */}
                     <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
                       <div>
-                        {/* Brand & SubCategory */}
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-neutral-500">
-                          <span className="font-bold uppercase tracking-wider text-neutral-700 truncate">
+                        {/* Unboxed Clean Brand & SubCategory Metadata */}
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#6E6D68]">
+                          <span className="font-bold uppercase tracking-wider text-[#141414] truncate">
                             {product.brand}
                           </span>
-                          <span className="truncate shrink-0">{product.subCategory}</span>
+                          <span className="text-[#D5D2CA]">·</span>
+                          <span className="truncate">{product.subCategory}</span>
                         </div>
 
                         {/* Title */}
@@ -1249,7 +1368,7 @@ export default function App() {
                             setSelectedDetailProduct(product);
                             setIsDetailOpen(true);
                           }}
-                          className="text-sm font-semibold text-neutral-900 mt-1 line-clamp-1 cursor-pointer hover:text-blue-600 transition-colors"
+                          className="text-sm font-semibold text-[#141414] mt-1 line-clamp-1 cursor-pointer hover:text-[#5C4D3C] transition-colors"
                         >
                           {product.name}
                         </h3>
@@ -1262,22 +1381,22 @@ export default function App() {
                                 key={starIdx}
                                 className={`w-3 h-3 ${
                                   starIdx <= Math.round(product.rating)
-                                    ? 'fill-amber-400 text-amber-400'
-                                    : 'fill-neutral-200 text-neutral-200'
+                                    ? 'fill-[#8C7A5B] text-[#8C7A5B]'
+                                    : 'fill-[#E5E3DD] text-[#E5E3DD]'
                                 }`}
                               />
                             ))}
                           </div>
-                          <span className="font-bold text-neutral-900 tabular-nums">
+                          <span className="font-bold text-[#141414] tabular-nums">
                             {product.rating.toFixed(1)}
                           </span>
-                          <span className="text-neutral-400 tabular-nums">
+                          <span className="text-[#6E6D68] tabular-nums">
                             ({product.reviewCount.toLocaleString()})
                           </span>
                         </div>
 
                         {/* Interactive Color Selector Swatches */}
-                        <div className="mt-3 pt-2.5 border-t border-neutral-100 flex items-center justify-between gap-2">
+                        <div className="mt-3 pt-2.5 border-t border-[#E5E3DD] flex items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {product.colors.map((c) => {
                               const isSelected = activeColor.name === c.name;
@@ -1290,15 +1409,15 @@ export default function App() {
                                   aria-label={`${product.name} ${c.name} 컬러 선택`}
                                   className={`w-4 h-4 rounded-full border transition-all ${
                                     isSelected
-                                      ? 'ring-2 ring-neutral-900 ring-offset-1 border-neutral-400 scale-105'
-                                      : 'border-neutral-300 hover:scale-110'
+                                      ? 'ring-2 ring-[#5C4D3C] ring-offset-1 ring-offset-[#FAF9F6] border-[#8C7A5B] scale-105'
+                                      : 'border-[#D5D2CA] hover:scale-110'
                                   }`}
                                   style={{ backgroundColor: c.hex }}
                                 />
                               );
                             })}
                           </div>
-                          <span className="text-[11px] text-neutral-500 font-medium truncate">
+                          <span className="text-[11px] text-[#6E6D68] font-medium truncate">
                             {activeColor.name}
                           </span>
                         </div>
@@ -1308,50 +1427,65 @@ export default function App() {
                       <div className="space-y-2.5 pt-1">
                         <div className="flex items-baseline gap-2 tabular-nums">
                           {discountPct > 0 && (
-                            <span className="text-sm font-extrabold text-blue-600">
+                            <span className="text-sm font-extrabold text-[#8C7A5B]">
                               {discountPct}%
                             </span>
                           )}
-                          <span className="text-base font-extrabold text-neutral-900">
+                          <span className="text-base font-extrabold text-[#141414]">
                             ₩{product.price.toLocaleString()}
                           </span>
-                          <span className="text-xs text-neutral-400 line-through">
+                          <span className="text-xs text-[#9A9891] line-through">
                             ₩{product.originalPrice.toLocaleString()}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleBuyNow(product, activeColor, getDefaultSize(product))}
-                            className="flex-1 py-2.5 px-3 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-                          >
-                            <CreditCard className="w-3.5 h-3.5" />
-                            <span>바로 구매</span>
-                          </button>
+                        <div className="pt-2.5 border-t border-[#E5E3DD]/80 flex items-center justify-between text-[11px] text-[#6E6D68] tabular-nums">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleWishlist(product.id);
+                              }}
+                              className="inline-flex items-center gap-1 hover:text-[#141414] transition-colors active:scale-95"
+                              aria-label={`${product.name} 좋아요`}
+                            >
+                              <Heart
+                                className={`w-3.5 h-3.5 transition-colors ${
+                                  isWishlisted ? 'fill-[#5C4D3C] text-[#5C4D3C]' : 'text-[#6E6D68]'
+                                }`}
+                              />
+                              <span className={isWishlisted ? 'font-semibold text-[#141414]' : ''}>
+                                {likeCount.toLocaleString()}
+                              </span>
+                            </button>
+                            <span className="text-[#D5D2CA]" aria-hidden="true">
+                              ·
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                soundEffects.playClick();
+                                setSelectedDetailProduct(product);
+                                setIsDetailOpen(true);
+                              }}
+                              className="hover:text-[#141414] transition-colors"
+                            >
+                              리뷰 {product.reviewCount.toLocaleString()}
+                            </button>
+                          </div>
 
                           <button
                             type="button"
-                            onClick={() =>
-                              handleOpenRoulette(product, activeColor, getDefaultSize(product))
-                            }
-                            title="럭키 룰렛 할인권 뽑기"
-                            className="py-2.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold flex items-center justify-center gap-1 transition-colors whitespace-nowrap"
+                            onClick={() => {
+                              soundEffects.playClick();
+                              setSelectedDetailProduct(product);
+                              setIsDetailOpen(true);
+                            }}
+                            className="inline-flex items-center gap-0.5 text-[#6E6D68] hover:text-[#141414] font-medium transition-colors"
                           >
-                            <Ticket className="w-3.5 h-3.5" />
-                            <span>룰렛</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleAddToCart(product, activeColor, getDefaultSize(product))
-                            }
-                            title="장바구니 담기"
-                            aria-label="장바구니 담기"
-                            className="p-2.5 rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 transition-colors shrink-0"
-                          >
-                            <ShoppingBag className="w-3.5 h-3.5" />
+                            <span>상세 보기</span>
+                            <ChevronRight className="w-3 h-3" />
                           </button>
                         </div>
                       </div>
@@ -1369,7 +1503,7 @@ export default function App() {
                     soundEffects.playClick();
                     setVisibleCount((prev) => prev + 24);
                   }}
-                  className="px-8 py-3.5 rounded-xl border border-neutral-300 bg-white hover:border-neutral-900 text-neutral-900 font-bold text-xs sm:text-sm transition-colors shadow-sm"
+                  className="px-8 py-3.5 rounded-xl border border-[#E5E3DD] bg-[#F7F6F2] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414] font-bold text-xs sm:text-sm transition-colors"
                 >
                   더 많은 아이템 보기 ({displayedProducts.length} / {filteredProducts.length})
                 </button>
@@ -1381,46 +1515,45 @@ export default function App() {
         </>
       )}
 
-      {/* MINIMAL WHITE FOOTER */}
-      <footer className="border-t border-neutral-200 bg-neutral-50 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      {/* HIGH-CONTRAST OBSIDIAN EDITORIAL FOOTER */}
+      <footer className="border-t border-[#2A2926] bg-[#141414] text-[#FAF9F6] mt-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
-            <span className="font-display font-black text-base tracking-tight text-neutral-900">
-              URBAN SILHOUETTE
-            </span>
-            <p className="text-xs text-neutral-500 mt-1">
-              모던 남성 패션을 위한 큐레이션 셀렉트샵 · {CLOTHES_LIST.length}개 고유 스튜디오 아이템 · 전상품 무료배송
+            <div className="flex items-center gap-2.5">
+              <span className="font-display font-black text-base tracking-tight text-[#FAF9F6]">
+                URBAN SILHOUETTE
+              </span>
+              <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#C4B395]">
+                ATELIER CURATION
+              </span>
+            </div>
+            <p className="text-xs text-[#A8A49B] mt-1.5">
+              모던 남성 패션을 위한 에디토리얼 셀렉트샵 · {CLOTHES_LIST.length}개 고유 스튜디오 아이템 · 전상품 무료배송
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs text-neutral-500">
+          <div className="flex flex-wrap items-center gap-5 text-xs text-[#A8A49B]">
             <button
               onClick={() => {
                 setActiveView('mypage');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="hover:text-neutral-900 transition-colors"
+              className="hover:text-[#FAF9F6] transition-colors"
             >
               마이페이지 (주문/배송조회)
             </button>
             <button
               onClick={() => setIsQuizOpen(true)}
-              className="hover:text-neutral-900 transition-colors"
+              className="hover:text-[#FAF9F6] transition-colors"
             >
-              퍼스널 스타일 진단
-            </button>
-            <button
-              onClick={() => handleOpenRoulette()}
-              className="hover:text-neutral-900 transition-colors"
-            >
-              럭키 룰렛 이벤트
+              퍼스트 스타일 진단
             </button>
             <button
               onClick={() => setIsNoticeOpen(true)}
-              className="hover:text-neutral-900 transition-colors"
+              className="hover:text-[#FAF9F6] transition-colors"
             >
               배송 및 혜택 안내
             </button>
-            <span className="text-neutral-400">© 2026 URBAN SILHOUETTE</span>
+            <span className="text-[#6E6D68]">© 2026 URBAN SILHOUETTE</span>
           </div>
         </div>
       </footer>
@@ -1445,6 +1578,27 @@ export default function App() {
         onAddToCart={(prod, color, size) => handleAddToCart(prod, color, size)}
         onToggleWishlist={toggleWishlist}
         isWishlisted={selectedDetailProduct ? wishlist.includes(selectedDetailProduct.id) : false}
+      />
+
+      <QuickOptionSelectModal
+        isOpen={Boolean(quickOptionTarget)}
+        mode={quickOptionTarget?.mode || 'cart'}
+        product={quickOptionTarget?.product || null}
+        initialColor={quickOptionTarget?.color}
+        onClose={() => setQuickOptionTarget(null)}
+        onConfirm={(prod, col, sz, m) => {
+          setQuickOptionTarget(null);
+          if (m === 'cart') {
+            handleAddToCart(prod, col, sz);
+          } else {
+            handleBuyNow(prod, col, sz);
+          }
+        }}
+        onOpenDetail={(prod, col) => {
+          setCardSelectedColors((prev) => ({ ...prev, [prod.id]: col }));
+          setSelectedDetailProduct(prod);
+          setIsDetailOpen(true);
+        }}
       />
 
       <StyleQuizModal
@@ -1479,10 +1633,8 @@ export default function App() {
         onClose={() => setIsCheckoutOpen(false)}
         items={checkoutItems}
         activeCoupon={activeCoupon}
+        onCouponChange={setActiveCoupon}
         isCartCheckout={isCartCheckout}
-        onOpenRouletteForCheckout={(prod, color, size) => {
-          handleOpenRoulette(prod, color, size);
-        }}
         onOrderComplete={handleOrderComplete}
       />
     </div>
