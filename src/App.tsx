@@ -1628,7 +1628,7 @@ export default function App() {
                   창작자 정보
                 </h4>
                 <p>
-                  <strong className="text-[#E5E3DD] font-semibold">기획 및 디렉팅:</strong> [이름 또는 학번]
+                  <strong className="text-[#E5E3DD] font-semibold">기획 및 디렉팅:</strong> 202675107 장희민
                 </p>
                 <p className="text-[11px] text-[#8E8A81]">
                   브랜드 콘셉트 설정, 프롬프트 엔지니어링 및 최종 큐레이션
