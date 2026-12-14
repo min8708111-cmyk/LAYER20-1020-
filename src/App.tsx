@@ -634,13 +634,13 @@ export default function App() {
       ) : (
         <>
 
-      {/* HERO EDITORIAL ANNOUNCEMENT CAROUSEL (WARM GALLERY SPLIT LAYOUT) */}
+      {/* HERO EDITORIAL ANNOUNCEMENT CAROUSEL (WARM GALLERY SPLIT LAYOUT · 8 LOOKBOOK SLIDES) */}
       <section className="bg-[#FAF9F6] border-b border-[#E5E3DD]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
-          <div className="relative rounded-2xl overflow-hidden border border-[#E5E3DD] bg-[#F7F6F2] grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:min-h-[440px] shadow-[0_18px_45px_-28px_rgba(20,20,20,0.16)]">
+          <div className="relative rounded-2xl overflow-hidden border border-[#E5E3DD] bg-[#F7F6F2] grid grid-cols-1 lg:grid-cols-12 min-h-[400px] lg:min-h-[470px] shadow-[0_18px_45px_-28px_rgba(20,20,20,0.16)]">
             {/* Left Copy Panel */}
             <div className="lg:col-span-7 p-7 sm:p-10 lg:p-14 flex flex-col justify-between bg-[#FAF9F6]">
-              <div className="space-y-4">
+              <div key={currentSlide.id} className="space-y-4 animate-in fade-in duration-300">
                 <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-display font-medium tracking-[0.08em] uppercase">
                   <span className="px-2.5 py-1 rounded-md bg-[#141414] text-[#FAF9F6]">
                     {currentSlide.badge}
@@ -666,7 +666,12 @@ export default function App() {
               <div className="pt-6 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <a
-                    href={currentSlideIndex === 1 || currentSlideIndex === 2 ? '#best-ranking' : '#catalog'}
+                    href={currentSlide.id === 'promo-03' || currentSlide.id === 'promo-07' ? '#best-ranking' : '#catalog'}
+                    onClick={() => {
+                      if (currentSlide.targetCategory) {
+                        handleSelectCategory(currentSlide.targetCategory);
+                      }
+                    }}
                     className="group px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-[#141414] text-[#FAF9F6] hover:bg-[#2A2926] transition-all duration-200 ease-editorial flex items-center gap-1.5 whitespace-nowrap active:scale-[0.98]"
                   >
                     <span>{currentSlide.primaryCta}</span>
@@ -685,9 +690,17 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Carousel Controls */}
-                <div className="flex items-center gap-2">
+                {/* Refined Carousel Controls & Numeric Progress */}
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[11px] font-display font-semibold tracking-[0.12em] text-[#6E6D68] tabular-nums mr-1">
+                    <strong className="text-[#141414]">
+                      {String(currentSlideIndex + 1).padStart(2, '0')}
+                    </strong>{' '}
+                    / {String(PROMO_SLIDES.length).padStart(2, '0')}
+                  </span>
+
                   <button
+                    type="button"
                     onClick={() =>
                       setCurrentSlideIndex(
                         (prev) => (prev - 1 + PROMO_SLIDES.length) % PROMO_SLIDES.length
@@ -698,19 +711,23 @@ export default function App() {
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <div className="flex items-center gap-1.5 px-1">
+                  <div className="flex items-center gap-1 px-0.5">
                     {PROMO_SLIDES.map((s, idx) => (
                       <button
                         key={s.id}
+                        type="button"
                         onClick={() => setCurrentSlideIndex(idx)}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
-                          idx === currentSlideIndex ? 'w-6 bg-[#5C4D3C]' : 'w-1.5 bg-[#D5D2CA] hover:bg-[#8C7A5B]'
+                          idx === currentSlideIndex
+                            ? 'w-5 bg-[#5C4D3C]'
+                            : 'w-1.5 bg-[#D5D2CA] hover:bg-[#8C7A5B]'
                         }`}
-                        aria-label={`슬라이드 ${idx + 1}`}
+                        aria-label={`슬라이드 ${idx + 1}: ${s.seasonCaption}`}
                       />
                     ))}
                   </div>
                   <button
+                    type="button"
                     onClick={() =>
                       setCurrentSlideIndex((prev) => (prev + 1) % PROMO_SLIDES.length)
                     }
@@ -723,14 +740,37 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Editorial Visual */}
-            <div className="lg:col-span-5 relative min-h-[260px] lg:min-h-full bg-[#F1F0EC] border-t lg:border-t-0 lg:border-l border-[#E5E3DD] overflow-hidden">
-              <img
-                src={currentSlide.image}
-                alt={currentSlide.title}
-                className="w-full h-full object-cover transition-transform duration-700 ease-editorial"
-                referrerPolicy="no-referrer"
-              />
+            {/* Right Editorial Visual (Crossfade Stack Across All 8 Distinct Shots) */}
+            <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[360px] lg:min-h-full bg-[#F1F0EC] border-t lg:border-t-0 lg:border-l border-[#E5E3DD] overflow-hidden">
+              {PROMO_SLIDES.map((slide, idx) => {
+                const isActive = idx === currentSlideIndex;
+                return (
+                  <img
+                    key={slide.id}
+                    src={slide.image}
+                    alt={`${slide.title} ${slide.highlight}`}
+                    className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-700 ease-editorial ${
+                      isActive ? 'opacity-100 scale-100 z-10' : 'opacity-0 scale-[1.03] z-0 pointer-events-none'
+                    }`}
+                    referrerPolicy="no-referrer"
+                  />
+                );
+              })}
+
+              {/* Subtle Editorial Scrim & Season Lookbook Caption */}
+              <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#141414]/80 via-[#141414]/30 to-transparent p-5 sm:p-6 flex items-end justify-between gap-3 pointer-events-none">
+                <div>
+                  <span className="block text-[10px] font-display font-medium tracking-[0.14em] uppercase text-[#C4B395]">
+                    {currentSlide.frameNote}
+                  </span>
+                  <p className="text-xs font-display font-semibold tracking-[0.08em] uppercase text-[#FAF9F6] mt-0.5">
+                    {currentSlide.seasonCaption}
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono tracking-widest text-[#FAF9F6]/85 tabular-nums shrink-0">
+                  LOOK {String(currentSlideIndex + 1).padStart(2, '0')}
+                </span>
+              </div>
             </div>
           </div>
         </div>

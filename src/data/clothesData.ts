@@ -78,14 +78,22 @@ export interface PromoSlide {
   subtitle: string;
   dDay: string;
   discountRate: string;
+  seasonCaption: string;
+  frameNote: string;
   image: string;
   primaryCta: string;
   secondaryCta: string;
+  targetCategory?: string;
 }
 
 import heroMinimalImg from '../assets/images/hero_minimal_white_menswear_1794890072903.jpg';
 import woolOvercoatImg from '../assets/images/product_wool_overcoat_white_1794890070103.jpg';
 import promoEditorialImg from '../assets/images/promo_banner_minimal_editorial_1794286250331.jpg';
+import heroLookbookGroupImg from '../assets/images/hero_streetwear_lookbook_1793681114459.jpg';
+import lookbookKnitImg from '../assets/images/lookbook_monochrome_knit_1797244764614.jpg';
+import lookbookStreetImg from '../assets/images/lookbook_street_layering_1797244764454.jpg';
+import lookbookTailoredImg from '../assets/images/lookbook_tailored_studio_1797244765219.jpg';
+import lookbookAccessoriesImg from '../assets/images/lookbook_accessories_detail_1797244765745.jpg';
 
 export interface EditorialShowcaseItem {
   id: string;
@@ -101,38 +109,119 @@ export interface EditorialShowcaseItem {
 export const PROMO_SLIDES: PromoSlide[] = [
   {
     id: 'promo-01',
-    badge: '26SS SEASON EDITORIAL',
+    badge: '26SS EDITORIAL COLLECTION',
     title: 'MODERN TAILORING &',
     highlight: 'CLEAN SILHOUETTE',
     subtitle: '정제된 미니멀 화이트 무드와 입체적인 핏으로 완성하는 데일리 맨즈웨어 아카이브',
     dDay: 'NEW COLLECTION',
     discountRate: 'UP TO 35% OFF',
+    seasonCaption: '26 S/S MONOLITH WHITE ARCHIVE',
+    frameNote: 'FULL-BODY EDITORIAL',
     image: heroMinimalImg,
     primaryCta: '전체 컬렉션 보기',
     secondaryCta: '퍼스트 스타일 진단',
   },
   {
     id: 'promo-02',
-    badge: 'ARCHITECTURAL OUTERWEAR',
-    title: 'AUTUMN / WINTER',
-    highlight: 'COAT & SHEARLING DROP',
-    subtitle: '더블 브레스티드 울 오버코트부터 무스탕 자켓까지 프리미엄 아우터 라인업 공개',
-    dDay: 'SEASON SPECIAL',
-    discountRate: 'FREE SHIPPING',
-    image: woolOvercoatImg,
-    primaryCta: 'BEST 랭킹 보기',
+    badge: '26 F/W ARCHITECTURAL FIT',
+    title: 'STRUCTURED WOOL &',
+    highlight: 'MODERN PROPORTION',
+    subtitle: '더블 브레스티드 울 블레이저와 와이드 플리츠 트라우저로 완성한 절제된 테일러링',
+    dDay: 'TAILORING DROP',
+    discountRate: 'NEW ARCHIVE',
+    seasonCaption: 'ARCHITECTURAL STUDIO TAILORING',
+    frameNote: 'FULL-BODY STUDIO PORTRAIT',
+    image: lookbookTailoredImg,
+    primaryCta: '아우터 컬렉션 보기',
     secondaryCta: '퍼스트 스타일 진단',
+    targetCategory: '아우터',
   },
   {
     id: 'promo-03',
     badge: 'URBAN SILHOUETTE BENEFIT',
     title: 'CHECKOUT ROULETTE',
     highlight: 'MAX 10,000 KRW OFF',
-    subtitle: '원하는 상품의 구매하기를 누르면 결제 화면에서 최대 10,000원 즉시 할인 룰렛이 바로 열립니다',
+    subtitle: '원하는 상품의 상세에서 구매하기를 누르면 결제 화면에서 최대 10,000원 시크릿 혜택이 열립니다',
     dDay: 'INSTANT BENEFIT',
     discountRate: '100% 참여 혜택',
+    seasonCaption: 'SEASON RAFFLE & INSTANT COUPON',
+    frameNote: 'EDITORIAL CAMPAIGN',
     image: promoEditorialImg,
     primaryCta: '인기 베스트 보기',
+    secondaryCta: '퍼스트 스타일 진단',
+  },
+  {
+    id: 'promo-04',
+    badge: 'MONOCHROME KNITWEAR',
+    title: 'HEAVYWEIGHT RIBBED',
+    highlight: 'STONE & IVORY KNIT',
+    subtitle: '탄탄한 5게이지 코튼·울 혼방 리브 조직과 내추럴 톤온톤 레이어링의 정석',
+    dDay: 'KNIT EDIT',
+    discountRate: 'ESSENTIAL LAYERING',
+    seasonCaption: 'TRAVERTINE STUDIO KNITWEAR',
+    frameNote: 'HALF-BODY PORTRAIT',
+    image: lookbookKnitImg,
+    primaryCta: '상의 셀렉션 보기',
+    secondaryCta: '퍼스트 스타일 진단',
+    targetCategory: '상의',
+  },
+  {
+    id: 'promo-05',
+    badge: 'ESSENTIAL LAYERING',
+    title: 'TECHNICAL SHELL &',
+    highlight: 'URBAN UTILITY FIT',
+    subtitle: '나일론 립스탑 카고 팬츠와 매트 쉘 파카를 조합한 동시대적 고프코어 스트릿 무드',
+    dDay: 'STREET EDIT',
+    discountRate: 'GORPCORE & CARGO',
+    seasonCaption: 'BRUTALIST GALLERY STREET LOOK',
+    frameNote: 'FULL-BODY STREET SHOT',
+    image: lookbookStreetImg,
+    primaryCta: '하의 컬렉션 보기',
+    secondaryCta: '퍼스트 스타일 진단',
+    targetCategory: '하의',
+  },
+  {
+    id: 'promo-06',
+    badge: 'ATELIER OBJECTS & JEWELRY',
+    title: 'REFINED HARDWARE &',
+    highlight: 'SADDLE TOTE CRAFT',
+    subtitle: '925 실버 체인·플레인 밴드 링과 헤비 캔버스 새들 레더 토트백이 만드는 디테일의 완성',
+    dDay: 'OBJECTS EDIT',
+    discountRate: '925 SILVER & CANVAS',
+    seasonCaption: 'TACTILE TEXTURE & HARDWARE',
+    frameNote: 'CLOSE-UP DETAIL CUT',
+    image: lookbookAccessoriesImg,
+    primaryCta: '가방 · 주얼리 보기',
+    secondaryCta: '퍼스트 스타일 진단',
+    targetCategory: '모자/액세서리',
+  },
+  {
+    id: 'promo-07',
+    badge: 'SEASONAL OUTERWEAR',
+    title: 'AUTUMN / WINTER',
+    highlight: 'COAT & SHEARLING DROP',
+    subtitle: '980g 멜톤 울 발마칸 코트부터 B-3 시어링 무스탕까지 프리미엄 아우터 라인업 공개',
+    dDay: 'SEASON SPECIAL',
+    discountRate: 'FREE SHIPPING',
+    seasonCaption: 'HEAVY MELTON & SHEARLING LINEUP',
+    frameNote: 'OUTERWEAR CAMPAIGN',
+    image: woolOvercoatImg,
+    primaryCta: 'BEST 랭킹 보기',
+    secondaryCta: '퍼스트 스타일 진단',
+    targetCategory: '아우터',
+  },
+  {
+    id: 'promo-08',
+    badge: 'SEOUL CONCRETE LOOKBOOK',
+    title: 'CONTEMPORARY STREET',
+    highlight: 'MULTI-LAYERED MOOD',
+    subtitle: '오버사이즈 후디, 트러커 자켓, 와이드 슬랙스가 어우러진 모던 시티 룩북 아카이브',
+    dDay: '26SS LOOKBOOK',
+    discountRate: 'MULTI STYLING',
+    seasonCaption: 'CONCRETE ATELIER ENSEMBLE',
+    frameNote: 'GROUP EDITORIAL SHOT',
+    image: heroLookbookGroupImg,
+    primaryCta: '전체 룩북 탐색하기',
     secondaryCta: '퍼스트 스타일 진단',
   },
 ];
