@@ -773,6 +773,9 @@ export default function App() {
               </div>
             </div>
           </div>
+          <p className="mt-2 text-right text-[10px] text-[#9A9891] tracking-wide">
+            AI 생성 이미지 (Created with Google AI Studio &amp; Gemini)
+          </p>
         </div>
       </section>
 
@@ -842,6 +845,9 @@ export default function App() {
                     <span>{item.ctaLabel}</span>
                     <ChevronRight className="w-3.5 h-3.5 text-[#C4B395] group-hover:translate-x-0.5 transition-transform" />
                   </div>
+                  <p className="pt-2.5 border-t border-[#302E2A] text-[10px] text-[#8E8A81] leading-snug">
+                    AI 생성 이미지 (Created with Google AI Studio &amp; Gemini)
+                  </p>
                 </div>
               </button>
             ))}
@@ -1087,6 +1093,9 @@ export default function App() {
                         <ChevronRight className="w-3 h-3" />
                       </button>
                     </div>
+                    <p className="pt-2 border-t border-[#E5E3DD]/60 text-[10px] text-[#9A9891] leading-snug">
+                      AI 생성 이미지 (Created with Google AI Studio &amp; Gemini)
+                    </p>
                   </div>
                 </article>
               );
@@ -1528,6 +1537,9 @@ export default function App() {
                             <ChevronRight className="w-3 h-3" />
                           </button>
                         </div>
+                        <p className="pt-2 border-t border-[#E5E3DD]/60 text-[10px] text-[#9A9891] leading-snug">
+                          AI 생성 이미지 (Created with Google AI Studio &amp; Gemini)
+                        </p>
                       </div>
                     </div>
                   </article>
@@ -1557,43 +1569,108 @@ export default function App() {
 
       {/* HIGH-CONTRAST OBSIDIAN EDITORIAL FOOTER */}
       <footer className="border-t border-[#2A2926] bg-[#141414] text-[#FAF9F6] mt-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="font-display font-black text-base tracking-tight text-[#FAF9F6]">
-                URBAN SILHOUETTE
-              </span>
-              <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#C4B395]">
-                ATELIER CURATION
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+          {/* Top Brand & Navigation Strip */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <span className="font-display font-black text-base tracking-tight text-[#FAF9F6]">
+                  URBAN SILHOUETTE
+                </span>
+                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#C4B395]">
+                  ATELIER CURATION
+                </span>
+              </div>
+              <p className="text-xs text-[#A8A49B] mt-1.5">
+                모던 남성 패션을 위한 에디토리얼 셀렉트샵 · {CLOTHES_LIST.length}개 고유 스튜디오 아이템 · 전상품 무료배송
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-5 text-xs text-[#A8A49B]">
+              <button
+                onClick={() => {
+                  setActiveView('mypage');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="hover:text-[#FAF9F6] transition-colors"
+              >
+                마이페이지 (주문/배송조회)
+              </button>
+              <button
+                onClick={() => setIsQuizOpen(true)}
+                className="hover:text-[#FAF9F6] transition-colors"
+              >
+                퍼스트 스타일 진단
+              </button>
+              <button
+                onClick={() => setIsNoticeOpen(true)}
+                className="hover:text-[#FAF9F6] transition-colors"
+              >
+                배송 및 혜택 안내
+              </button>
+              <span className="text-[#6E6D68]">© 2026 URBAN SILHOUETTE</span>
+            </div>
+          </div>
+
+          {/* Credits & AI Disclosure Section */}
+          <div className="pt-8 border-t border-[#2A2926] space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="font-display text-xs font-bold tracking-[0.16em] uppercase text-[#C4B395]">
+                CREDITS &amp; AI DISCLOSURE
+              </h3>
+              <span className="text-[11px] text-[#8E8A81] tracking-wide">
+                생성형 AI 활용 고지 및 프로젝트 크레딧
               </span>
             </div>
-            <p className="text-xs text-[#A8A49B] mt-1.5">
-              모던 남성 패션을 위한 에디토리얼 셀렉트샵 · {CLOTHES_LIST.length}개 고유 스튜디오 아이템 · 전상품 무료배송
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs text-[#A8A49B]">
-            <button
-              onClick={() => {
-                setActiveView('mypage');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="hover:text-[#FAF9F6] transition-colors"
-            >
-              마이페이지 (주문/배송조회)
-            </button>
-            <button
-              onClick={() => setIsQuizOpen(true)}
-              className="hover:text-[#FAF9F6] transition-colors"
-            >
-              퍼스트 스타일 진단
-            </button>
-            <button
-              onClick={() => setIsNoticeOpen(true)}
-              className="hover:text-[#FAF9F6] transition-colors"
-            >
-              배송 및 혜택 안내
-            </button>
-            <span className="text-[#6E6D68]">© 2026 URBAN SILHOUETTE</span>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs leading-relaxed text-[#A8A49B]">
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold tracking-wide text-[#FAF9F6]">
+                  창작자 정보
+                </h4>
+                <p>
+                  <strong className="text-[#E5E3DD] font-semibold">기획 및 디렉팅:</strong> [이름 또는 학번]
+                </p>
+                <p className="text-[11px] text-[#8E8A81]">
+                  브랜드 콘셉트 설정, 프롬프트 엔지니어링 및 최종 큐레이션
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold tracking-wide text-[#FAF9F6]">
+                  사용된 AI 종류
+                </h4>
+                <ul className="space-y-1.5">
+                  <li>
+                    <strong className="text-[#E5E3DD] font-semibold">Google AI Studio</strong>
+                    <span className="text-[#6E6D68] mx-1.5">·</span>
+                    <span>웹 프론트엔드 코드 생성 및 반응형 UI 레이아웃 구현</span>
+                  </li>
+                  <li>
+                    <strong className="text-[#E5E3DD] font-semibold">Google Gemini</strong>
+                    <span className="text-[#6E6D68] mx-1.5">·</span>
+                    <span>콘셉트 기획 보조, 텍스트 카피라이팅, 코드 수정 및 비주얼 콘텐츠 생성</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold tracking-wide text-[#FAF9F6]">
+                  AI 사용 영역
+                </h4>
+                <p>
+                  웹페이지 코드(HTML/CSS/JS), 인터페이스 디자인, 텍스트 및 비주얼 구성 전반에 생성형 AI를 활용함
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-[11px] font-bold tracking-wide text-[#FAF9F6]">
+                  AI 생성 이미지 표시
+                </h4>
+                <p>
+                  본 페이지에 사용된 모든 룩북 화보 및 상품 비주얼 이미지는 생성형 AI(Google AI Studio &amp; Gemini)로 제작된 창작물입니다.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </footer>
