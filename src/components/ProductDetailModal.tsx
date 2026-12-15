@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Product, ColorOption } from '../data/clothesData';
 import { soundEffects } from '../utils/soundEffects';
+import { getProductLikeCount } from '../utils/productLikes';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -73,6 +74,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       : ['사이즈', '어깨 너비', '소매 길이', '총장', '가슴 단면'];
 
   const discountRate = Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100);
+  const likeCount = getProductLikeCount(product, isWishlisted);
 
   const handleShare = () => {
     if (navigator.clipboard) {
@@ -222,6 +224,22 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <span className="tabular-nums font-medium text-[#141414]">
                 누적 판매 {product.salesVolume.toLocaleString()}개
               </span>
+              <span className="text-[#D5D2CA]">|</span>
+              <button
+                type="button"
+                onClick={() => onToggleWishlist(product.id)}
+                className="inline-flex items-center gap-1 hover:text-[#141414] transition-colors active:scale-95 tabular-nums"
+                aria-label={`${product.name} 좋아요 토글`}
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 transition-colors ${
+                    isWishlisted ? 'fill-[#5C4D3C] text-[#5C4D3C]' : 'text-[#6E6D68]'
+                  }`}
+                />
+                <span className={isWishlisted ? 'font-bold text-[#141414]' : 'font-medium'}>
+                  찜 {likeCount.toLocaleString()}
+                </span>
+              </button>
             </div>
 
             {/* Price Box */}

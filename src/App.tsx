@@ -36,11 +36,13 @@ import { StyleQuizModal } from './components/StyleQuizModal';
 import { CartDrawer, CartItem } from './components/CartDrawer';
 import { InfoNoticeModal } from './components/InfoNoticeModal';
 import { CheckoutModal, CheckoutItem } from './components/CheckoutModal';
-import { MyPageView } from './components/MyPageView';
+import { MyPageView, MyPageTab } from './components/MyPageView';
 import { DeliveryStepIndex, OrderRecord } from './types/order';
 import { soundEffects } from './utils/soundEffects';
+import { getProductLikeCount } from './utils/productLikes';
 
 const ORDERS_STORAGE_KEY = 'urban_silhouette_orders_v1';
+const WISHLIST_STORAGE_KEY = 'urban_silhouette_wishlist_v1';
 
 export default function App() {
   // Hero Carousel State
@@ -96,7 +98,26 @@ export default function App() {
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [wishlist, setWishlist] = useState<string[]>(['top-01', 'bot-01', 'out-01', 'shoe-01']);
+  const [wishlist, setWishlist] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage parse error
+    }
+    return ['top-01', 'bot-01', 'out-01', 'shoe-01'];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
+    } catch {
+      // Ignore storage write error
+    }
+  }, [wishlist]);
 
   // Checkout Modal State
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -108,6 +129,7 @@ export default function App() {
 
   // Active View ('shop' | 'mypage') & Persisted Orders
   const [activeView, setActiveView] = useState<'shop' | 'mypage'>('shop');
+  const [myPageTab, setMyPageTab] = useState<MyPageTab>('orders');
   const [justPaidOrderNumber, setJustPaidOrderNumber] = useState<string | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>(() => {
     try {
@@ -138,6 +160,7 @@ export default function App() {
     setActiveCoupon(null);
     setIsCheckoutOpen(false);
     setJustPaidOrderNumber(newOrder.orderNumber);
+    setMyPageTab('orders');
     setActiveView('mypage');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -279,21 +302,19 @@ export default function App() {
     setCardSelectedColors((prev) => ({ ...prev, [productId]: color }));
   };
 
-  const getProductLikeCount = (product: Product, isWishlisted: boolean): number => {
-    const baseLikes = Math.max(
-      24,
-      Math.round(product.salesVolume * 0.18 + product.reviewCount * 1.15)
-    );
-    return baseLikes + (isWishlisted ? 1 : 0);
-  };
-
-  // Wishlist Toggle
+  // Wishlist Toggle & Resolved Products
   const toggleWishlist = (productId: string) => {
     soundEffects.playClick();
     setWishlist((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [productId, ...prev]
     );
   };
+
+  const wishlistedProducts = useMemo(() => {
+    return wishlist
+      .map((id) => CLOTHES_LIST.find((p) => p.id === id))
+      .filter((p): p is Product => Boolean(p));
+  }, [wishlist]);
 
   // Add to Cart (never silently defaults multi-size items to M/265)
   const handleAddToCart = (product: Product, color?: ColorOption, size?: string) => {
@@ -587,6 +608,33 @@ export default function App() {
             <button
               onClick={() => {
                 soundEffects.playClick();
+                setMyPageTab('wishlist');
+                setActiveView('mypage');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`relative p-2 sm:px-3 sm:py-2 rounded-lg border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                activeView === 'mypage' && myPageTab === 'wishlist'
+                  ? 'border-[#8C7A5B] bg-[#F3EFE8] text-[#5C4D3C]'
+                  : 'border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414]'
+              }`}
+              aria-label="찜한 상품"
+            >
+              <Heart
+                className={`w-4 h-4 ${
+                  wishlist.length > 0 ? 'fill-[#5C4D3C] text-[#5C4D3C]' : 'text-[#6E6D68]'
+                }`}
+              />
+              <span className="hidden sm:inline text-xs font-semibold">찜한 상품</span>
+              {wishlist.length > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#141414] text-[#FAF9F6] font-bold text-[10px] leading-none tabular-nums">
+                  {wishlist.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => {
+                soundEffects.playClick();
                 setIsNoticeOpen(true);
               }}
               className="p-2 sm:px-3 sm:py-2 rounded-lg border border-[#E5E3DD] bg-[#FAF9F6] hover:border-[#141414] hover:bg-[#FFFFFF] text-[#141414] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
@@ -618,7 +666,13 @@ export default function App() {
 
       {activeView === 'mypage' ? (
         <MyPageView
+          activeTab={myPageTab}
+          onTabChange={setMyPageTab}
           orders={orders}
+          wishlistedProducts={wishlistedProducts}
+          cardSelectedColors={cardSelectedColors}
+          onSelectCardColor={handleSelectCardColor}
+          onToggleWishlist={toggleWishlist}
           justPaidOrderNumber={justPaidOrderNumber}
           onDismissJustPaid={() => setJustPaidOrderNumber(null)}
           onBackToShop={() => {
@@ -1588,12 +1642,23 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-5 text-xs text-[#A8A49B]">
               <button
                 onClick={() => {
+                  setMyPageTab('orders');
                   setActiveView('mypage');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className="hover:text-[#FAF9F6] transition-colors"
               >
                 마이페이지 (주문/배송조회)
+              </button>
+              <button
+                onClick={() => {
+                  setMyPageTab('wishlist');
+                  setActiveView('mypage');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="hover:text-[#FAF9F6] transition-colors"
+              >
+                찜한 상품 ({wishlistedProducts.length})
               </button>
               <button
                 onClick={() => setIsQuizOpen(true)}

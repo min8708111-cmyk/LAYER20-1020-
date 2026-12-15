@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   AlertCircle,
   Search,
-  ChevronRight,
   Plus,
   Lock,
   Trash2,
@@ -108,11 +107,6 @@ const DELIVERY_OPTIONS = [
   '직접 입력',
 ];
 
-const ADDRESS_PRESETS = [
-  { zip: '06035', base: '서울특별시 강남구 도산대로 13길 22', detail: '3층' },
-  { zip: '04054', base: '서울특별시 마포구 와우산로 21길 19', detail: '201호' },
-  { zip: '04778', base: '서울특별시 성동구 연무장길 45', detail: '101동 1204호' },
-];
 
 const PROMO_CODES: Record<string, { label: string; type: 'percent' | 'fixed'; value: number }> = {
   URBAN10: { label: '신규 멤버 10% 추가 할인', type: 'percent', value: 10 },
@@ -138,7 +132,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [zipCode, setZipCode] = useState('');
   const [baseAddress, setBaseAddress] = useState('');
   const [detailAddress, setDetailAddress] = useState('');
-  const [showAddressPresets, setShowAddressPresets] = useState(false);
+  const [showPostalLookup, setShowPostalLookup] = useState(false);
+  const [postalSearchQuery, setPostalSearchQuery] = useState('');
+  const [postalDraftZip, setPostalDraftZip] = useState('');
+  const [postalDraftBase, setPostalDraftBase] = useState('');
 
   // Delivery Request State
   const [deliveryPreset, setDeliveryPreset] = useState(DELIVERY_OPTIONS[0]);
@@ -220,7 +217,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setZipCode('');
       setBaseAddress('');
       setDetailAddress('');
-      setShowAddressPresets(false);
+      setShowPostalLookup(false);
+      setPostalSearchQuery('');
+      setPostalDraftZip('');
+      setPostalDraftBase('');
       setCustomDeliveryNote('');
       setDepositorName('');
       setCashReceiptNumber('');
@@ -640,41 +640,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <MapPin className="w-3.5 h-3.5 text-[#5C4D3C]" />
                       배송지 정보
                     </h4>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddressPresets(!showAddressPresets)}
-                      className="text-[11px] font-semibold text-[#5C4D3C] hover:underline flex items-center gap-1"
-                    >
-                      <Search className="w-3 h-3" />
-                      <span>자주 쓰는 주소 선택</span>
-                    </button>
                   </div>
-
-                  {showAddressPresets && (
-                    <div className="p-2.5 rounded-xl bg-[#F3EFE8] border border-[#DED6C6] space-y-1.5">
-                      <p className="text-[11px] font-semibold text-[#5C4D3C]">저장된 배송지 빠르게 입력</p>
-                      {ADDRESS_PRESETS.map((preset) => (
-                        <button
-                          key={preset.zip}
-                          type="button"
-                          onClick={() => {
-                            soundEffects.playClick();
-                            setZipCode(preset.zip);
-                            setBaseAddress(preset.base);
-                            setDetailAddress(preset.detail);
-                            setShowAddressPresets(false);
-                          }}
-                          className="w-full text-left p-2 rounded-lg bg-[#FFFFFF] border border-[#E5E3DD] hover:border-[#8C7A5B] text-xs flex items-center justify-between transition-colors"
-                        >
-                          <span>
-                            <strong className="font-mono text-[#5C4D3C] mr-1.5">[{preset.zip}]</strong>
-                            {preset.base} {preset.detail}
-                          </span>
-                          <ChevronRight className="w-3.5 h-3.5 text-[#9A9891]" />
-                        </button>
-                      ))}
-                    </div>
-                  )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
@@ -714,13 +680,92 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <div className="flex-1 flex items-end">
                         <button
                           type="button"
-                          onClick={() => setShowAddressPresets(!showAddressPresets)}
-                          className="px-4 py-2.5 rounded-lg border border-[#E5E3DD] bg-[#F7F6F2] hover:bg-[#F1F0EC] text-[#141414] font-semibold transition-colors whitespace-nowrap"
+                          onClick={() => {
+                            soundEffects.playClick();
+                            setShowPostalLookup((prev) => !prev);
+                          }}
+                          className="px-4 py-2.5 rounded-lg border border-[#E5E3DD] bg-[#F7F6F2] hover:bg-[#F1F0EC] text-[#141414] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5"
                         >
-                          우편번호 찾기
+                          <Search className="w-3.5 h-3.5 text-[#5C4D3C]" />
+                          <span>우편번호 찾기</span>
                         </button>
                       </div>
                     </div>
+
+                    {showPostalLookup && (
+                      <div className="p-3.5 rounded-xl bg-[#F7F6F2] border border-[#DED6C6] space-y-3 animate-in fade-in duration-150">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-[#141414] flex items-center gap-1.5">
+                            <Search className="w-3.5 h-3.5 text-[#5C4D3C]" />
+                            우편번호 및 주소 찾기
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowPostalLookup(false)}
+                            className="p-1 text-[#6E6D68] hover:text-[#141414] rounded"
+                            aria-label="우편번호 찾기 닫기"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-[#9A9891] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={postalSearchQuery}
+                            onChange={(e) => setPostalSearchQuery(e.target.value)}
+                            placeholder="도로명, 지번 또는 건물명을 검색해 주세요"
+                            className="w-full pl-8 pr-3 py-2 rounded-lg border border-[#E5E3DD] bg-[#FFFFFF] text-xs text-[#141414] placeholder:text-[#9A9891] focus:outline-none focus:border-[#8C7A5B]"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-lg bg-[#FFFFFF] border border-dashed border-[#DED6C6] text-center space-y-1">
+                          <p className="text-[11px] font-semibold text-[#6E6D68]">
+                            {postalSearchQuery.trim()
+                              ? `'${postalSearchQuery.trim()}'에 대한 저장된 주소 내역이 없습니다.`
+                              : '저장된 주소록 또는 최근 배송지 내역이 없습니다.'}
+                          </p>
+                          <p className="text-[10px] text-[#9A9891]">
+                            아래 입력란에 우편번호와 주소를 직접 입력해 적용해 주세요.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            value={postalDraftZip}
+                            onChange={(e) => setPostalDraftZip(e.target.value)}
+                            placeholder="우편번호 (예: 00000)"
+                            className="px-2.5 py-2 rounded-lg border border-[#E5E3DD] bg-[#FFFFFF] text-xs font-mono text-[#141414] placeholder:text-[#9A9891] focus:outline-none focus:border-[#8C7A5B]"
+                          />
+                          <input
+                            type="text"
+                            value={postalDraftBase}
+                            onChange={(e) => setPostalDraftBase(e.target.value)}
+                            placeholder="도로명 또는 지번 주소 직접 입력"
+                            className="sm:col-span-2 px-2.5 py-2 rounded-lg border border-[#E5E3DD] bg-[#FFFFFF] text-xs text-[#141414] placeholder:text-[#9A9891] focus:outline-none focus:border-[#8C7A5B]"
+                          />
+                        </div>
+
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              soundEffects.playClick();
+                              if (postalDraftZip.trim()) setZipCode(postalDraftZip.trim());
+                              const resolvedBase =
+                                postalDraftBase.trim() || postalSearchQuery.trim();
+                              if (resolvedBase) setBaseAddress(resolvedBase);
+                              setShowPostalLookup(false);
+                            }}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#141414] hover:bg-[#2A2926] text-[#FAF9F6] text-[11px] font-bold transition-colors"
+                          >
+                            입력 주소 적용
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
